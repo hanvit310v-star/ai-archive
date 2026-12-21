@@ -4,17 +4,17 @@ import { site, KINDS } from '../config'
 import { store } from '../lib/store'
 import { useAuth } from '../lib/auth'
 import { usePageTitle } from '../lib/usePageTitle'
-import { groupSeries, numberMap, coverOf } from '../lib/posts'
+import { numberMap, coverOf } from '../lib/posts'
 import { useFitText, reveal } from '../lib/motion'
 import { formatDate } from '../lib/text'
-import { GridCard, LeadCard, Arrow } from '../components/PostCard'
+import { GridCard, Arrow } from '../components/PostCard'
 
 const PAGE = 9 // 한 번에 보여 줄 카드 수 (더 보기로 이어서)
 
-function Masthead({ posts, seriesCount }) {
+// 큰 제호. 레퍼런스처럼 제호 아래에는 분류 줄만 둬요 (소개 문구는 '소개' 화면에)
+function Masthead() {
   const ref = useFitText()
   const word = 'Archive'
-  const latest = posts[0]
   return (
     <section className="masthead">
       <h1 className="masthead__word" aria-label={site.name}>
@@ -26,24 +26,6 @@ function Masthead({ posts, seriesCount }) {
           ))}
         </span>
       </h1>
-      <div className="masthead__row">
-        <p className="masthead__tag">{site.tagline}</p>
-        <p className="masthead__desc">{site.description}</p>
-        <dl className="stats">
-          <div>
-            <dt>기록</dt>
-            <dd>{posts.length}</dd>
-          </div>
-          <div>
-            <dt>시리즈</dt>
-            <dd>{seriesCount}</dd>
-          </div>
-          <div>
-            <dt>최근</dt>
-            <dd>{latest ? formatDate(latest.published_at).slice(6).replace('. ', '.') : '—'}</dd>
-          </div>
-        </dl>
-      </div>
     </section>
   )
 }
@@ -71,13 +53,7 @@ export default function Home() {
 
   const all = useMemo(() => posts || [], [posts])
   const numbers = useMemo(() => numberMap(all), [all])
-  const series = useMemo(() => groupSeries(all), [all])
   const filtered = useMemo(() => all.filter((p) => (!kind || p.kind === kind) && (!tag || p.tags?.includes(tag))), [all, kind, tag])
-  const kindCount = useMemo(() => {
-    const c = {}
-    all.forEach((p) => (c[p.kind] = (c[p.kind] || 0) + 1))
-    return c
-  }, [all])
   const tags = useMemo(() => {
     const count = {}
     all.forEach((p) => p.tags?.forEach((t) => (count[t] = (count[t] || 0) + 1)))
@@ -87,8 +63,6 @@ export default function Home() {
   }, [all])
 
   const isFront = !kind && !tag
-  const lead = isFront ? filtered[0] : null
-  const rest = isFront ? filtered.slice(1) : filtered
 
   function setFilter(key, value) {
     const next = new URLSearchParams(params)
@@ -100,7 +74,7 @@ export default function Home() {
   return (
     <div className="container">
       {isFront ? (
-        <Masthead posts={all} seriesCount={series.length} />
+        <Masthead />
       ) : (
         <section className="list-head">
           <div>
@@ -120,16 +94,16 @@ export default function Home() {
         <p className="label">Categories</p>
         <div className="filters__group" role="group" aria-label="형식으로 거르기">
           <button type="button" className={!kind ? 'pill is-active' : 'pill'} onClick={() => setFilter('kind', null)}>
-            전체 <span className="pill__n">{all.length}</span>
+            전체
           </button>
           {Object.entries(KINDS).map(([k, label]) => (
             <button key={k} type="button" className={kind === k ? 'pill is-active' : 'pill'} onClick={() => setFilter('kind', k)} aria-pressed={kind === k}>
-              {label} <span className="pill__n">{kindCount[k] || 0}</span>
+              {label}
             </button>
           ))}
           {tags.length > 0 && (
             <button type="button" className={tag ? 'pill is-active' : 'pill'} onClick={() => setShowTags((v) => !v)} aria-expanded={showTags || !!tag}>
-              {tag ? `#${tag}` : <>태그 <span className="pill__n">{tags.length}</span></>}
+              {tag ? `#${tag}` : '태그'}
               <svg className="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
                 <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -167,40 +141,23 @@ export default function Home() {
         </div>
       )}
 
-      {lead && <LeadCard post={lead} no={numbers[lead.id]} />}
+      {filtered.length > 0 && <h2 className="sr-only">기록 목록</h2>}
 
-      {rest.length > 0 && <h2 className="sr-only">{isFront ? '지난 기록' : '기록 목록'}</h2>}
-
-      {rest.length > 0 && (
-        <div className="grid" style={lead ? { borderTop: 0, marginTop: 0 } : undefined}>
-          {rest.slice(0, shown).map((p, i) => (
+      {filtered.length > 0 && (
+        <div className="grid">
+          {filtered.slice(0, shown).map((p, i) => (
             <GridCard key={p.id} post={p} no={numbers[p.id]} index={i} />
           ))}
         </div>
       )}
-      {rest.length > shown && (
+      {filtered.length > shown && (
         <div className="load-more">
           <button type="button" className="btn" onClick={() => setShown((n) => n + PAGE)}>
-            더 보기 <span className="muted">({rest.length - shown})</span>
+            더 보기 <span className="muted">({filtered.length - shown})</span>
           </button>
         </div>
       )}
 
-      {isFront && series.length > 0 && (
-        <section>
-          <div className="section-head">
-            <h2 className="section-head__title">Series</h2>
-            <Link to="/series">
-              전체 시리즈 <Arrow />
-            </Link>
-          </div>
-          <div className="series-list">
-            {series.slice(0, 4).map((s, i) => (
-              <SeriesRow key={s.name} s={s} i={i} />
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   )
 }

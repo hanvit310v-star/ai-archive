@@ -13,7 +13,7 @@ export function KindPill({ kind, as: As = 'span', ...rest }) {
   )
 }
 
-// 대표 이미지. 없으면 검은 바탕의 '글자 표지'를 대신 보여 줘요.
+// 대표 이미지. 없으면 옅은 회색 바탕에 형식 이름만 작게 적은 표지를 보여 줘요.
 export function Cover({ post, no, ratio = '1 / 1' }) {
   const src = coverOf(post)
   return (
@@ -24,7 +24,7 @@ export function Cover({ post, no, ratio = '1 / 1' }) {
         <div className="cover__type">
           <span className="cover__kind">{KIND_EN[post.kind] || 'Text'}</span>
           {no ? <span className="cover__no">No. {pad3(no)}</span> : null}
-          <p className="cover__quote">{post.kind === 'link' ? domainOf(post.link_url) || post.title : post.subtitle || post.excerpt || post.title}</p>
+          {post.kind === 'link' && domainOf(post.link_url) && <p className="cover__quote">{domainOf(post.link_url)}</p>}
         </div>
       )}
       {post.kind === 'video' && src && <span className="play" aria-hidden="true" />}
@@ -76,32 +76,6 @@ export function GridCard({ post, no, index = 0, to }) {
       </h3>
       {(post.subtitle || post.excerpt) && <p className="card__excerpt">{post.subtitle || post.excerpt}</p>}
       <Foot post={post} />
-    </Link>
-  )
-}
-
-// 맨 위 큰 기사 (최신 기록)
-export function LeadCard({ post, no }) {
-  return (
-    <Link to={`/post/${post.id}`} className="lead reveal" ref={reveal}>
-      <div className="lead__text">
-        <p className="label">
-          Latest · No. {pad3(no)}
-        </p>
-        <h2 className="lead__title">
-          <span className="u-line">{post.title || '제목 없음'}</span>
-        </h2>
-        {post.subtitle && <p className="lead__sub">{post.subtitle}</p>}
-        {post.excerpt && <p className="lead__excerpt">{post.excerpt}</p>}
-        <div className="lead__meta">
-          <KindPill kind={post.kind} />
-          <time>{formatDate(post.published_at)}</time>
-          <span className="lead__more">
-            읽기 <Arrow />
-          </span>
-        </div>
-      </div>
-      <Cover post={post} no={no} ratio="4 / 3" />
     </Link>
   )
 }

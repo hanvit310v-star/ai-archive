@@ -188,21 +188,24 @@ export default function Post() {
               <span className="avatar" aria-hidden="true">{site.author.trim().charAt(0).toUpperCase()}</span>
               <span className="aside__name">{site.author}</span>
             </div>
-            {url && (
-              <dl>
-                <dt>출처</dt>
-                <dd><a href={url} target="_blank" rel="noopener noreferrer" className="text-link">{domainOf(url)} ↗</a></dd>
-              </dl>
-            )}
-            <div className="aside__tools">
-              <button type="button" className="pill" onClick={copyLink}>주소 복사</button>
-              {session && (
+            <dl>
+              {url && (
                 <>
-                  <Link to={`/write/${post.id}`} className="pill">수정</Link>
-                  <button type="button" className="pill pill--danger" onClick={remove}>삭제</button>
+                  <dt>출처</dt>
+                  <dd><a href={url} target="_blank" rel="noopener noreferrer" className="text-link">{domainOf(url)} ↗</a></dd>
                 </>
               )}
-            </div>
+              <dt>공유</dt>
+              <dd>
+                <button type="button" className="link-btn text-link" onClick={copyLink}>주소 복사</button>
+              </dd>
+            </dl>
+            {session && (
+              <div className="aside__tools">
+                <Link to={`/write/${post.id}`} className="pill">수정</Link>
+                <button type="button" className="pill pill--danger" onClick={remove}>삭제</button>
+              </div>
+            )}
             {prepared.headings.length > 1 && (
               <nav className="toc" aria-label="목차">
                 <p className="label">목차</p>
