@@ -52,7 +52,6 @@ export default function Header() {
           </NavLink>
         </nav>
         <div className="header__actions">
-          <span className="header__rule" aria-hidden="true" />
           <Link to="/search" className="icon-btn" aria-label="검색 (단축키 /)" title="검색 ( / )">
             <SearchIcon />
           </Link>

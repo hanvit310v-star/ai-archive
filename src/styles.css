@@ -124,7 +124,6 @@ button.pill:hover, a.pill:hover, .pill.is-active { background: var(--ink); color
 }
 .nav-link:hover::after, .nav-link.is-active::after { transform: scaleX(1); transform-origin: left; }
 .header__actions { display: flex; align-items: center; gap: 14px; }
-.header__rule { width: 22px; height: 1px; background: var(--ink); }
 
 /* ── 홈: 큰 제호 ── */
 .masthead { padding: clamp(28px, 5vw, 56px) 0 0; }
@@ -148,14 +147,6 @@ button.pill:hover, a.pill:hover, .pill.is-active { background: var(--ink); color
 .stats dt { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .stats dd { margin: 0; font-family: var(--display); font-weight: 700; font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 
-/* 흐르는 태그 띠 */
-.ticker { overflow: hidden; border-bottom: 1px solid var(--ink); padding: 10px 0; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
-.ticker__track { display: flex; width: max-content; animation: marquee var(--t, 40s) linear infinite; }
-.ticker:hover .ticker__track { animation-play-state: paused; }
-.ticker a { font-size: 13px; padding: 0 18px; white-space: nowrap; display: inline-flex; align-items: center; gap: 18px; color: var(--ink-2); }
-.ticker a::after { content: '✳'; font-size: 10px; color: var(--ink); }
-.ticker a:hover { color: var(--ink); }
-@keyframes marquee { to { transform: translateX(-50%); } }
 
 /* ── 분류 줄 (CATEGORIES) ── */
 .filters { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; padding: 22px 0; flex-wrap: wrap; }
@@ -480,7 +471,6 @@ a:hover .cover__quote { transform: translateY(-6px); }
 @media (max-width: 760px) {
   .header__inner { height: auto; padding-top: 14px; padding-bottom: 0; flex-wrap: wrap; gap: 6px 14px; }
   .logo { flex: 1; }
-  .header__rule { display: none; }
   .header__actions { gap: 10px; }
   .header__nav { order: 3; flex-basis: 100%; margin: 0; gap: 20px; padding: 8px 0 10px; }
   .masthead__row { grid-template-columns: 1fr; gap: 20px; }

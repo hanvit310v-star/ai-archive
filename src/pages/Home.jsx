@@ -48,23 +48,6 @@ function Masthead({ posts, seriesCount }) {
   )
 }
 
-// 자주 쓴 태그가 천천히 흘러가는 띠 (마우스를 올리면 멈춰요)
-function Ticker({ tags }) {
-  if (tags.length < 3) return null
-  const loop = [...tags, ...tags]
-  return (
-    <div className="ticker" aria-label="자주 쓴 태그">
-      <div className="ticker__track" style={{ '--t': `${Math.max(24, tags.length * 4)}s` }}>
-        {loop.map((t, i) => (
-          <Link key={i} to={`/?tag=${encodeURIComponent(t)}`} tabIndex={i >= tags.length ? -1 : 0} aria-hidden={i >= tags.length}>
-            #{t}
-          </Link>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 export default function Home() {
   const [params, setParams] = useSearchParams()
   const kind = params.get('kind')
@@ -117,10 +100,7 @@ export default function Home() {
   return (
     <div className="container">
       {isFront ? (
-        <>
-          <Masthead posts={all} seriesCount={series.length} />
-          <Ticker tags={tags.slice(0, 12)} />
-        </>
+        <Masthead posts={all} seriesCount={series.length} />
       ) : (
         <section className="list-head">
           <div>
