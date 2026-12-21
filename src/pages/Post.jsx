@@ -212,7 +212,7 @@ export default function Post() {
             )}
             {prepared.headings.length > 1 && (
               <nav className="toc" aria-label="목차">
-                <p className="toc__title">목차</p>
+                <p className="toc__title">Contents</p>
                 <ol>
                   {prepared.headings.map((h) => (
                     <li key={h.id} className={h.level === 3 ? 'toc--h3' : ''}>
