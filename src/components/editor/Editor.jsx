@@ -6,6 +6,11 @@ import Youtube from '@tiptap/extension-youtube'
 import { Placeholder } from '@tiptap/extensions'
 import { Video } from './VideoNode'
 import { MAX_UPLOAD_MB } from '../../config'
+import { icons } from './icons'
+
+// 단축키 표기: 맥은 ⌘, 윈도우는 Ctrl
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+const key = (k) => k.replace('Mod', isMac ? '⌘' : 'Ctrl').replace('Shift', isMac ? '⇧' : 'Shift').replace('Alt', isMac ? '⌥' : 'Alt').replace(/\+/g, isMac ? '' : '+')
 
 // 브런치처럼 쓰는 본문 편집기 (도구 막대 + 글 쓰는 영역)
 export default function Editor({ content, onChange, onUpload }) {
@@ -86,33 +91,50 @@ export default function Editor({ content, onChange, onUpload }) {
     if (!ok) alert('유튜브 주소를 인식하지 못했어요. 영상 페이지의 주소를 그대로 복사해 주세요.')
   }
 
-  const B = ({ on, active, label, title }) => (
-    <button type="button" className={active ? 'tool is-active' : 'tool'} onClick={on} title={title || label} disabled={!!busy}>
-      {label}
+  // 아이콘 버튼 하나. 마우스를 올리거나 키보드로 고르면 이름·단축키 말풍선이 떠요.
+  const T = ({ icon, name, shortcut, on, active }) => (
+    <button
+      type="button"
+      className={active ? 'tool is-active' : 'tool'}
+      onClick={on}
+      disabled={!!busy}
+      aria-label={name}
+      aria-pressed={active === undefined ? undefined : !!active}
+      data-tip={shortcut ? `${name}  ${key(shortcut)}` : name}
+    >
+      {icon}
     </button>
   )
 
   return (
     <div className="editor">
       <div className="toolbar" role="toolbar" aria-label="본문 꾸미기">
-        <B label="제목" title="큰 소제목" active={state.h2} on={() => chain().toggleHeading({ level: 2 }).run()} />
-        <B label="소제목" title="작은 소제목" active={state.h3} on={() => chain().toggleHeading({ level: 3 }).run()} />
+        <div className="toolbar__group" aria-label="제목">
+          <T icon={icons.h2} name="큰 소제목" shortcut="Mod+Alt+2" active={state.h2} on={() => chain().toggleHeading({ level: 2 }).run()} />
+          <T icon={icons.h3} name="작은 소제목" shortcut="Mod+Alt+3" active={state.h3} on={() => chain().toggleHeading({ level: 3 }).run()} />
+        </div>
         <span className="toolbar__sep" />
-        <B label={<b>B</b>} title="굵게" active={state.bold} on={() => chain().toggleBold().run()} />
-        <B label={<i>I</i>} title="기울임" active={state.italic} on={() => chain().toggleItalic().run()} />
-        <B label={<s>S</s>} title="취소선" active={state.strike} on={() => chain().toggleStrike().run()} />
-        <B label="링크" active={state.link} on={addLink} />
+        <div className="toolbar__group" aria-label="글자">
+          <T icon={icons.bold} name="굵게" shortcut="Mod+B" active={state.bold} on={() => chain().toggleBold().run()} />
+          <T icon={icons.italic} name="기울임" shortcut="Mod+I" active={state.italic} on={() => chain().toggleItalic().run()} />
+          <T icon={icons.strike} name="취소선" shortcut="Mod+Shift+S" active={state.strike} on={() => chain().toggleStrike().run()} />
+          <T icon={icons.link} name={state.link ? '링크 해제' : '링크'} active={state.link} on={addLink} />
+        </div>
         <span className="toolbar__sep" />
-        <B label="인용" active={state.quote} on={() => chain().toggleBlockquote().run()} />
-        <B label="• 목록" title="글머리 목록" active={state.bullet} on={() => chain().toggleBulletList().run()} />
-        <B label="1. 목록" title="번호 목록" active={state.ordered} on={() => chain().toggleOrderedList().run()} />
-        <B label="코드" title="코드·프롬프트 블록" active={state.code} on={() => chain().toggleCodeBlock().run()} />
-        <B label="구분선" on={() => chain().setHorizontalRule().run()} />
+        <div className="toolbar__group" aria-label="문단">
+          <T icon={icons.quote} name="인용" shortcut="Mod+Shift+B" active={state.quote} on={() => chain().toggleBlockquote().run()} />
+          <T icon={icons.bullet} name="글머리 목록" shortcut="Mod+Shift+8" active={state.bullet} on={() => chain().toggleBulletList().run()} />
+          <T icon={icons.ordered} name="번호 목록" shortcut="Mod+Shift+7" active={state.ordered} on={() => chain().toggleOrderedList().run()} />
+          <T icon={icons.code} name="코드·프롬프트 블록" shortcut="Mod+Alt+C" active={state.code} on={() => chain().toggleCodeBlock().run()} />
+          <T icon={icons.divider} name="구분선" on={() => chain().setHorizontalRule().run()} />
+        </div>
         <span className="toolbar__sep" />
-        <B label="사진" title="사진 올리기" on={() => imageInput.current.click()} />
-        <B label="영상" title={`영상 파일 올리기 (${MAX_UPLOAD_MB}MB 이하)`} on={() => videoInput.current.click()} />
-        <B label="YouTube" title="유튜브 영상 넣기" on={addYoutube} />
-        {busy && <span className="toolbar__busy">{busy}</span>}
+        <div className="toolbar__group" aria-label="넣기">
+          <T icon={icons.image} name="사진 올리기" on={() => imageInput.current.click()} />
+          <T icon={icons.video} name={`영상 파일 올리기 (${MAX_UPLOAD_MB}MB 이하)`} on={() => videoInput.current.click()} />
+          <T icon={icons.youtube} name="유튜브 영상 넣기" on={addYoutube} />
+        </div>
+        {busy && <span className="toolbar__busy" role="status">{busy}</span>}
       </div>
       <input ref={imageInput} type="file" accept="image/*" hidden onChange={(e) => handleFile(e, 'image')} />
       <input ref={videoInput} type="file" accept="video/*" hidden onChange={(e) => handleFile(e, 'video')} />
