@@ -19,5 +19,9 @@ export const KINDS = {
   photo: '사진',
 }
 
+// 로그인할 때 '@' 없이 아이디만 쓰면 뒤에 이 주소를 붙여요.
+// 예: hanvit310 → hanvit310@ai-archive.local (메일이 실제로 가지 않는 내부용 주소)
+export const LOGIN_DOMAIN = 'ai-archive.local'
+
 // 직접 올리는 파일 크기 제한 (Supabase 무료 요금제 기준 50MB)
 export const MAX_UPLOAD_MB = 50

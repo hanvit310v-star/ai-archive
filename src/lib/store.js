@@ -113,7 +113,7 @@ const LIST_COLS = 'id,title,subtitle,excerpt,cover_url,kind,tags,status,created_
 
 function friendly(error) {
   const msg = error?.message || ''
-  if (/Invalid login credentials/i.test(msg)) return new Error('이메일 또는 비밀번호가 맞지 않아요.')
+  if (/Invalid login credentials/i.test(msg)) return new Error('아이디 또는 비밀번호가 맞지 않아요.')
   if (/Email not confirmed/i.test(msg)) return new Error('이메일 인증이 아직 안 됐어요. Supabase에서 사용자 상태를 확인해 주세요.')
   if (/exceeded the maximum allowed size|Payload too large/i.test(msg)) return new Error('파일이 너무 커요. 50MB 이하 파일만 올릴 수 있어요.')
   if (/row-level security|permission denied/i.test(msg)) return new Error('권한이 없어요. 다시 로그인해 주세요.')

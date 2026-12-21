@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { store, isDemo } from '../lib/store'
 import { useAuth } from '../lib/auth'
 import { usePageTitle } from '../lib/usePageTitle'
+import { LOGIN_DOMAIN } from '../config'
 
 export default function Login() {
   const { session } = useAuth()
@@ -22,7 +23,8 @@ export default function Login() {
     setBusy(true)
     setError('')
     try {
-      await store.signIn(email, password)
+      const id = email.trim()
+      await store.signIn(id.includes('@') ? id : `${id}@${LOGIN_DOMAIN}`, password)
       navigate(next, { replace: true })
     } catch (err) {
       setError(err.message)
@@ -49,8 +51,8 @@ export default function Login() {
         <form onSubmit={submit} className="auth__form">
           <p className="auth__desc">글쓰기는 아카이브 주인만 할 수 있어요.</p>
           <label>
-            이메일
-            <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            아이디
+            <input type="text" required autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
           <label>
             비밀번호
