@@ -383,13 +383,6 @@ a:hover .cover__quote { transform: translateY(-6px); }
 .about__lead { font-size: clamp(22px, 2.4vw, 32px); font-weight: 700; line-height: 1.45; letter-spacing: -.04em; margin: 0; }
 .about__body p { margin: 0 0 1.1em; font-size: 16px; line-height: 1.9; color: var(--ink-2); }
 .about__sign { font-weight: 700; color: var(--ink) !important; margin-top: 32px !important; display: flex; align-items: center; gap: 12px; }
-.about__rules { margin-top: 96px; }
-.rules { display: grid; grid-template-columns: repeat(3, 1fr); border-left: 1px solid var(--ink); border-top: 1px solid var(--ink); }
-.rules li { list-style: none; padding: 22px; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
-.rules { padding: 0; margin: 0; }
-.rules b { display: block; font-family: var(--display); font-size: 13px; margin-bottom: 10px; }
-.rules strong { display: block; font-size: 17px; letter-spacing: -.03em; margin-bottom: 6px; }
-.rules span { font-size: 13px; color: var(--ink-2); }
 
 /* ── 로그인 ── */
 .auth { max-width: 440px; margin: 0 auto; padding: clamp(48px, 8vw, 112px) var(--gutter) 0; }
@@ -516,7 +509,6 @@ a:hover .cover__quote { transform: translateY(-6px); }
   .article__cover img { aspect-ratio: 4 / 3; }
   .prose { font-size: 16.5px; }
   .about { grid-template-columns: 1fr; }
-  .rules { grid-template-columns: 1fr; }
   .write-bar { padding: 0 12px; gap: 8px; }
   .write-bar__msg { display: none; }
   .write-bar__actions { margin-left: auto; }
