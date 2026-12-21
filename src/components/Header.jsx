@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation } from 'react-router'
 import { site, KINDS } from '../config'
-import { useAuth } from '../lib/auth'
+import { useAuth, useLogout } from '../lib/auth'
 
 function SearchIcon() {
   return (
@@ -12,7 +12,8 @@ function SearchIcon() {
 }
 
 export default function Header() {
-  const { session } = useAuth()
+  const { session, loading } = useAuth()
+  const logout = useLogout()
   const { pathname, search } = useLocation()
   const kind = new URLSearchParams(search).get('kind')
   const onHome = pathname === '/'
@@ -43,16 +44,24 @@ export default function Header() {
           <Link to="/search" className="icon-btn" aria-label="검색">
             <SearchIcon />
           </Link>
-          {session && (
-            <>
-              <Link to="/drafts" className="text-btn">
-                서랍
+          {!loading &&
+            (session ? (
+              <>
+                <Link to="/drafts" className="text-btn">
+                  서랍
+                </Link>
+                <button type="button" className="text-btn" onClick={logout}>
+                  로그아웃
+                </button>
+                <Link to="/write" className="btn btn--dark btn--sm">
+                  글쓰기
+                </Link>
+              </>
+            ) : (
+              <Link to={`/login?next=${encodeURIComponent(pathname)}`} className="btn btn--sm">
+                로그인
               </Link>
-              <Link to="/write" className="btn btn--dark btn--sm">
-                글쓰기
-              </Link>
-            </>
-          )}
+            ))}
         </div>
       </div>
     </header>

@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { store, isDemo } from '../lib/store'
-import { useAuth } from '../lib/auth'
+import { useAuth, safeNext } from '../lib/auth'
 import { usePageTitle } from '../lib/usePageTitle'
 import { LOGIN_DOMAIN } from '../config'
 
 export default function Login() {
-  const { session } = useAuth()
+  const { session, showFlash } = useAuth()
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const next = params.get('next') || '/'
+  const next = safeNext(params.get('next'))
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -26,6 +26,7 @@ export default function Login() {
       const id = email.trim()
       await store.signIn(id.includes('@') ? id : `${id}@${LOGIN_DOMAIN}`, password)
       navigate(next, { replace: true })
+      showFlash('로그인했어요.')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -35,7 +36,7 @@ export default function Login() {
 
   return (
     <div className="container auth">
-      <h1 className="auth__title">관리자 로그인</h1>
+      <h1 className="auth__title">로그인</h1>
       {isDemo ? (
         <>
           <p className="auth__desc">

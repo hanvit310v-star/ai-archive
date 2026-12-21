@@ -24,11 +24,40 @@ export default function Write() {
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
+  const [backup, setBackup] = useState(null) // 저장 안 하고 남아 있던 내용
+  const [editorKey, setEditorKey] = useState(0) // 본문을 통째로 바꿀 때 편집기를 새로 그리기 위한 값
   usePageTitle(id ? '글 수정' : '새 글')
 
-  // 수정할 글 불러오기
+  // 쓰던 내용을 이 브라우저에 자동 백업 (로그인이 풀리거나 창이 닫혀도 잃지 않게)
+  const backupKey = `ai-archive:backup:${id || 'new'}`
+  const readBackup = () => {
+    try {
+      return JSON.parse(localStorage.getItem(backupKey) || 'null')
+    } catch {
+      return null
+    }
+  }
+  const clearBackups = () => {
+    localStorage.removeItem(backupKey)
+    localStorage.removeItem('ai-archive:backup:new')
+  }
+
+  function applyFields(p) {
+    setTitle(p.title || '')
+    setSubtitle(p.subtitle || '')
+    setKind(p.kind || 'article')
+    setTags(p.tags || [])
+    setCover(p.cover_url || '')
+    setContent(p.content || '')
+  }
+
+  // 수정할 글 불러오기 + 백업이 더 최신이면 알려 주기
   useEffect(() => {
-    if (!id) return
+    const b = readBackup()
+    if (!id) {
+      if (b && (b.title || b.content)) setBackup(b)
+      return
+    }
     store.getPost(id).then((p) => {
       if (!p) {
         setMessage('글을 찾을 수 없어요.')
@@ -36,15 +65,40 @@ export default function Write() {
         return
       }
       setStatus(p.status)
-      setTitle(p.title || '')
-      setSubtitle(p.subtitle || '')
-      setKind(p.kind || 'article')
-      setTags(p.tags || [])
-      setCover(p.cover_url || '')
-      setContent(p.content || '')
+      applyFields(p)
+      if (b && b.savedAt > (p.updated_at || '')) setBackup(b)
       setLoaded(true)
     })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  // 변경 사항이 있으면 1초 뒤 자동 백업
+  useEffect(() => {
+    if (!dirty) return
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          backupKey,
+          JSON.stringify({ title, subtitle, kind, tags, cover_url: cover, content, savedAt: new Date().toISOString() }),
+        )
+      } catch {
+        /* 저장 공간이 부족하면 백업만 건너뜀 */
+      }
+    }, 1000)
+    return () => clearTimeout(t)
+  }, [dirty, title, subtitle, kind, tags, cover, content, backupKey])
+
+  function restoreBackup() {
+    applyFields(backup)
+    setEditorKey((k) => k + 1)
+    setDirty(true)
+    setBackup(null)
+  }
+
+  function discardBackup() {
+    localStorage.removeItem(backupKey)
+    setBackup(null)
+  }
 
   // 저장하지 않고 창을 닫으려 하면 한 번 물어보기
   useEffect(() => {
@@ -107,6 +161,7 @@ export default function Write() {
     }
     try {
       const saved = await store.savePost(id, payload)
+      clearBackups()
       setDirty(false)
       setStatus(nextStatus)
       if (nextStatus === 'published') {
@@ -116,7 +171,7 @@ export default function Write() {
         setMessage(`임시저장했어요 · ${formatTime()}`)
       }
     } catch (err) {
-      setMessage(err.message)
+      setMessage(`${err.message} (쓰던 내용은 이 브라우저에 백업돼 있어요)`)
     } finally {
       setSaving(false)
     }
@@ -129,7 +184,11 @@ export default function Write() {
   return (
     <div className="write">
       <div className="write-bar">
-        <Link to={id ? `/post/${id}` : '/'} className="text-btn" onClick={(e) => dirty && !confirm('저장하지 않은 내용이 사라져요. 나갈까요?') && e.preventDefault()}>
+        <Link to={id ? `/post/${id}` : '/'} className="text-btn" onClick={(e) => {
+            if (!dirty) return
+            if (confirm('저장하지 않은 내용이 사라져요. 나갈까요?')) localStorage.removeItem(backupKey)
+            else e.preventDefault()
+          }}>
           ← 나가기
         </Link>
         <span className="write-bar__msg" role="status">
@@ -157,6 +216,14 @@ export default function Write() {
           )}
         </div>
       </div>
+
+      {backup && (
+        <div className="backup-bar" role="alert">
+          <span>저장하지 않은 내용이 이 브라우저에 남아 있어요 ({new Date(backup.savedAt).toLocaleString('ko-KR')}).</span>
+          <button type="button" className="btn btn--sm btn--dark" onClick={restoreBackup}>불러오기</button>
+          <button type="button" className="btn btn--sm" onClick={discardBackup}>버리기</button>
+        </div>
+      )}
 
       <div className="write__cover">
         {cover ? (
@@ -210,7 +277,7 @@ export default function Write() {
           <TagInput tags={tags} onChange={touch(setTags)} />
         </div>
 
-        <Editor content={content} onChange={touch(setContent)} onUpload={(f) => store.uploadFile(f)} />
+        <Editor key={editorKey} content={content} onChange={touch(setContent)} onUpload={(f) => store.uploadFile(f)} />
       </div>
     </div>
   )

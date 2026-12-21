@@ -3,7 +3,7 @@ import { Route, Routes, useLocation } from 'react-router'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import DemoBanner from './components/DemoBanner'
-import { RequireAuth } from './lib/auth'
+import { RequireAuth, useAuth } from './lib/auth'
 import Home from './pages/Home'
 import Post from './pages/Post'
 import Drafts from './pages/Drafts'
@@ -21,6 +21,17 @@ function ScrollToTop() {
     window.scrollTo(0, 0)
   }, [pathname])
   return null
+}
+
+// 로그인·로그아웃 같은 알림을 화면 아래에 잠깐 보여 주기
+function Flash() {
+  const { flash } = useAuth()
+  if (!flash) return null
+  return (
+    <div className="flash" role="status">
+      {flash}
+    </div>
+  )
 }
 
 export default function App() {
@@ -48,6 +59,7 @@ export default function App() {
         </Suspense>
       </main>
       {!isWriting && <Footer />}
+      <Flash />
     </>
   )
 }

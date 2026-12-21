@@ -15,7 +15,9 @@ export default function Post() {
   const [post, setPost] = useState(undefined)
   const [more, setMore] = useState([])
   const [error, setError] = useState('')
-  usePageTitle(post?.title)
+  // 초안은 로그인한 본인에게만 보이도록 (탭 제목 포함)
+  const visible = post && (post.status !== 'draft' || session)
+  usePageTitle(visible ? post.title : '')
 
   useEffect(() => {
     setPost(undefined)
@@ -42,7 +44,7 @@ export default function Post() {
   if (error) return <div className="container"><p className="notice notice--error">{error}</p></div>
   if (post === undefined) return <div className="page-loading">불러오는 중…</div>
   // 초안은 로그인한 본인만 볼 수 있어요
-  if (!post || (post.status === 'draft' && !session)) {
+  if (!visible) {
     return (
       <div className="container empty">
         <p>글을 찾을 수 없어요.</p>

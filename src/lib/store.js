@@ -173,7 +173,15 @@ const supaStore = {
     return supabase.storage.from('media').getPublicUrl(path).data.publicUrl
   },
   async getSession() {
+    // 브라우저에 남은 로그인 정보가 서버에서도 유효한지 확인
+    // (계정이 삭제됐거나 만료됐으면 자동으로 로그아웃 처리)
     const { data } = await supabase.auth.getSession()
+    if (!data.session) return null
+    const { error } = await supabase.auth.getUser()
+    if (error && [401, 403, 404].includes(error.status)) {
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+      return null
+    }
     return data.session
   },
   async signIn(email, password) {
@@ -182,7 +190,8 @@ const supaStore = {
     return data.session
   },
   async signOut() {
-    await supabase.auth.signOut()
+    // 이 브라우저의 로그인만 끝내기 (서버 응답이 실패해도 브라우저 쪽 정보는 지움)
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
   },
   onAuthChange(cb) {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => cb(session))

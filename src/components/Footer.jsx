@@ -1,16 +1,10 @@
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { site } from '../config'
-import { useAuth } from '../lib/auth'
-import { store } from '../lib/store'
+import { useAuth, useLogout } from '../lib/auth'
 
 export default function Footer() {
   const { session } = useAuth()
-  const navigate = useNavigate()
-
-  async function logout() {
-    await store.signOut()
-    navigate('/')
-  }
+  const logout = useLogout()
 
   return (
     <footer className="footer">
@@ -26,7 +20,7 @@ export default function Footer() {
               로그아웃
             </button>
           ) : (
-            <Link to="/login">관리자 로그인</Link>
+            <Link to="/login">로그인</Link>
           )}
           <span>© {new Date().getFullYear()} {site.author}</span>
         </div>
