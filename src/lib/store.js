@@ -10,6 +10,7 @@ export { isDemo }
 /* ───────────── 체험 모드 (브라우저 저장소) ───────────── */
 const KEY = 'ai-archive:demo-posts:v2'
 const SESSION_KEY = 'ai-archive:demo-session'
+const PROFILE_KEY = 'ai-archive:demo-profile'
 const listeners = new Set()
 
 function load() {
@@ -89,6 +90,22 @@ const localStore = {
     }
     return URL.createObjectURL(file)
   },
+  async getProfile() {
+    try {
+      return JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null')
+    } catch {
+      return null
+    }
+  },
+  async saveProfile(data) {
+    const row = { display_name: data.display_name, avatar_url: data.avatar_url || null, updated_at: new Date().toISOString() }
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(row))
+    } catch {
+      throw new Error('브라우저 저장 공간이 가득 찼어요. 더 작은 사진을 골라 주세요.')
+    }
+    return row
+  },
   async getSession() {
     return sessionStorage.getItem(SESSION_KEY) ? { user: { email: '체험 모드' } } : null
   },
@@ -110,12 +127,20 @@ const localStore = {
 
 /* ───────────── Supabase 모드 ───────────── */
 const LIST_COLS = 'id,title,subtitle,excerpt,cover_url,kind,tags,series,link_url,status,created_at,updated_at,published_at'
+// 글 하나를 볼 때 가져오는 칸 (방문자에게 열린 칸만 — 작성자 계정 ID는 빼요. schema.sql의 grant와 맞춰야 해요)
+const POST_COLS = `${LIST_COLS},content,plain_text`
+
+// 올릴 수 있는 파일 형식 (schema.sql의 allowed_mime_types와 같게 유지)
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'video/mp4', 'video/webm', 'video/quicktime']
+const TYPE_ERROR = '사진(JPG·PNG·GIF·WebP·AVIF)이나 영상(MP4·WebM·MOV) 파일만 올릴 수 있어요.'
 
 function friendly(error) {
   const msg = error?.message || ''
   if (/Invalid login credentials/i.test(msg)) return new Error('아이디 또는 비밀번호가 맞지 않아요.')
   if (/Email not confirmed/i.test(msg)) return new Error('이메일 인증이 아직 안 됐어요. Supabase에서 사용자 상태를 확인해 주세요.')
   if (/exceeded the maximum allowed size|Payload too large/i.test(msg)) return new Error('파일이 너무 커요. 50MB 이하 파일만 올릴 수 있어요.')
+  if (/Could not find the table|relation .* does not exist/i.test(msg)) return new Error('데이터베이스 설정이 아직 안 됐어요. Supabase에서 schema.sql을 한 번 실행해 주세요.')
+  if (/mime type|not supported|invalid_mime/i.test(msg)) return new Error(TYPE_ERROR)
   if (/row-level security|permission denied/i.test(msg)) return new Error('권한이 없어요. 다시 로그인해 주세요.')
   if (/Failed to fetch|NetworkError/i.test(msg)) return new Error('인터넷 연결 또는 Supabase 주소를 확인해 주세요.')
   return new Error(msg || '알 수 없는 문제가 생겼어요.')
@@ -134,7 +159,7 @@ const supaStore = {
     return data
   },
   async getPost(id) {
-    const { data, error } = await supabase.from('posts').select('*').eq('id', id).maybeSingle()
+    const { data, error } = await supabase.from('posts').select(POST_COLS).eq('id', id).maybeSingle()
     if (error) {
       if (/invalid input syntax for type uuid/i.test(error.message)) return null
       throw friendly(error)
@@ -163,14 +188,30 @@ const supaStore = {
     if (error) throw friendly(error)
   },
   async uploadFile(file) {
-    const ext = (file.name.split('.').pop() || 'bin').toLowerCase()
+    if (!ALLOWED_TYPES.includes(file.type)) throw new Error(TYPE_ERROR)
+    const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'
     const path = `${new Date().getFullYear()}/${crypto.randomUUID()}.${ext}`
     const { error } = await supabase.storage.from('media').upload(path, file, {
       cacheControl: '31536000',
-      contentType: file.type || undefined,
+      contentType: file.type,
     })
     if (error) throw friendly(error)
     return supabase.storage.from('media').getPublicUrl(path).data.publicUrl
+  },
+  async getProfile() {
+    // 프로필 표가 아직 없거나(schema.sql 실행 전) 비어 있으면 null → 화면은 config.js의 기본 이름을 써요
+    const { data, error } = await supabase.from('profile').select('display_name,avatar_url,updated_at').eq('id', 1).maybeSingle()
+    if (error) return null
+    return data
+  },
+  async saveProfile(data) {
+    const { data: row, error } = await supabase
+      .from('profile')
+      .upsert({ id: 1, display_name: data.display_name, avatar_url: data.avatar_url || null })
+      .select('display_name,avatar_url,updated_at')
+      .single()
+    if (error) throw friendly(error)
+    return row
   },
   async getSession() {
     // 브라우저에 남은 로그인 정보가 서버에서도 유효한지 확인

@@ -59,17 +59,19 @@ src/
   lib/
     store.js           데이터 처리 창구 — 화면은 store.xxx()만 부름 (체험 모드 / Supabase 자동 선택)
     auth.jsx           로그인 상태, 로그아웃(useLogout), 로그인 필요한 화면 보호(RequireAuth), safeNext
+    profile.jsx        주인 프로필(이름·사진)을 화면 전체에 나눠 줌 (useProfile). 저장된 이름이 없으면 config.js의 site.author
     posts.js           번호 매기기, 시리즈 묶기, 관련 글, 링크 주소 정리(safeUrl, youtubeId)
     motion.js          스크롤 등장(reveal), 큰 글자 폭 맞춤(useFitText), 읽기 진행 막대
     text.js            HTML→글자, 요약, 읽는 시간, 날짜 표기
   components/
     Header.jsx         머리말: 로고 / 기록·시리즈·소개 / 검색·로그인(또는 서랍·로그아웃·글쓰기)
     PostCard.jsx       GridCard(격자 카드), ListItem(한 줄 목록), KindPill(배지), Cover(사진 없으면 옅은 회색 표지), Arrow
+    Avatar.jsx         동그란 프로필 사진 (사진 없으면 이름 첫 글자). 크기 sm 32px · 기본 44px · lg 96px
     PostContent.jsx    본문 표시 + 목차용 id + 코드 복사 버튼 + 사진 크게 보기
     TagInput.jsx       태그 입력 칩
     editor/Editor.jsx  글쓰기 편집기와 도구 막대
     editor/icons.jsx   도구 막대 아이콘 (아래 디자인 규칙 참고)
-  pages/               Home, Post, Series, Search, Drafts, About, Login, Write, NotFound
+  pages/               Home, Post, Series, Search, Drafts, About, Login, Write, Profile, NotFound
 supabase/schema.sql    표·보안 규칙·파일 창고 설정 (여러 번 실행해도 안전)
 ```
 
@@ -83,6 +85,7 @@ supabase/schema.sql    표·보안 규칙·파일 창고 설정 (여러 번 실�
 | `/about` | 소개 | 누구나 |
 | `/login` | 로그인 | 누구나 |
 | `/write`, `/write/:id`, `/drafts` | 글쓰기·수정·서랍 | 로그인한 주인만 |
+| `/profile` | 이름·프로필 사진 바꾸기 (머리말 오른쪽 끝 사진 버튼) | 로그인한 주인만 |
 
 ---
 
@@ -101,8 +104,11 @@ supabase/schema.sql    표·보안 규칙·파일 창고 설정 (여러 번 실�
 | `status` | `draft`(초안, 주인만) · `published`(공개) |
 | `published_at`, `updated_at` | 날짜 |
 
-- 보안 규칙(RLS): 발행 글은 누구나 읽기, 쓰기·수정·삭제·초안 읽기는 작성자 본인만.
-- 파일은 `media` 창고(공개, 파일당 50MB).
+- 보안 규칙(RLS): 발행 글은 누구나 읽기, 쓰기·수정·삭제·초안 읽기·파일 올리기/지우기는 **`private.owner`에 등록된 주인만** (`private.is_owner()`로 확인). "로그인했다 = 주인"으로 믿지 않는다.
+- 방문자(`anon`)는 **읽기만, 칸 단위로 허용** (`author_id`는 숨김). 칸을 추가하면 `schema.sql`의 anon `grant select (...)` 목록과 `store.js`의 `POST_COLS`/`LIST_COLS`에도 넣는다. 화면에서 `select('*')`로 방문자용 데이터를 부르지 않는다.
+- 파일은 `media` 창고(공개, 파일당 50MB, **사진·영상 형식만**: jpeg·png·gif·webp·avif·mp4·webm·mov — SVG·HTML 금지). 형식을 바꾸면 `schema.sql`의 `allowed_mime_types`와 `store.js`의 `ALLOWED_TYPES`를 함께 고친다.
+- `link_url`·`cover_url`은 DB에서도 `http(s)://`만 허용한다.
+- `public.profile` 표: 한 줄(`id = 1`)만 있는 주인 프로필 — `display_name`(40자 이하), `avatar_url`(http(s)만). 누구나 읽기, 주인만 만들기·수정. 표가 없거나 비어 있으면 화면은 `site.author`를 쓴다.
 - **발행한 글은 로그아웃해도 보이는 것이 정상**이다 (공개 아카이브). 숨기려면 초안으로 둔다.
 - 표에 칸을 추가할 때는 `schema.sql`에도 `add column if not exists`로 기록하고, `store.js`의 `LIST_COLS`와 `Write.jsx` 저장 내용, 체험 모드 예시 데이터를 함께 고친다.
 
@@ -186,6 +192,8 @@ supabase/schema.sql    표·보안 규칙·파일 창고 설정 (여러 번 실�
 | 2026-12-21 | 글쓰기 도구 막대는 아이콘 + 말풍선 방식 |
 | 2026-12-21 | 홈을 레퍼런스 구조로: 최신 큰 기사·제호 아래 소개/숫자 줄·홈 시리즈 묶음 **삭제**, 칩 개수 숫자 삭제(태그 펼치기는 유지), 사진 없는 표지는 옅은 회색 |
 | 2026-12-21 | 글 화면을 레퍼런스 여백·비율로 정리: 읽는 영역의 선은 옅게, 커버 16:9 고정, Read Next에서 같은 시리즈 글 중복 제거 |
+| 2026-12-21 | 보안 강화: 쓰기 권한을 '로그인한 사람'→'등록된 주인 1명'으로 좁힘, 방문자는 필요한 칸만 읽기, 파일은 사진·영상만, 주소 칸 http(s)만, CSP·참조 정책·틀 차단 추가, 로그아웃 시 글쓰기 백업 삭제 |
+| 2026-12-21 | 로그인한 주인이 `/profile`에서 이름·프로필 사진을 바꿀 수 있음. 글 화면 작성자·소개 서명·머리말 사진 버튼에 반영. 사진은 컬러 그대로(카드 사진처럼 흑백 처리 안 함), 5MB 이하 사진 형식만 |
 | 2026-12-21 | 글쓰기는 **로그인 유지 방식** 그대로 (한 번 로그인하면 로그아웃 전까지 유지). 로그인 없이 쓰기·익명 로그인은 하지 않는다. 발행 글은 링크만 있으면 누구나 바로 볼 수 있다 |
 
 ---
@@ -198,6 +206,9 @@ supabase/schema.sql    표·보안 규칙·파일 창고 설정 (여러 번 실�
 - 새 색, 새 글꼴, 12px 미만 글자, 규칙에 없는 버튼 높이를 만들지 않는다.
 - 위 결정 기록에서 지운 요소를 되살리지 않는다.
 - `dangerouslySetInnerHTML`에 정리(DOMPurify)되지 않은 HTML을 넣지 않는다. 외부 주소는 `safeUrl()`을 거친다.
+- **보안 정책(CSP)** 은 `vite.config.js`의 `securityHeaders()`가 배포 파일에만 넣는다. 새 외부 서비스(글꼴·영상·분석 도구 등)를 붙이면 그 목록에 주소를 추가해야 화면에 나온다. `script-src`에 `'unsafe-inline'`·`'unsafe-eval'`을 넣지 않는다. `index.html`에 인라인 `<script>`를 넣지 않는다.
+- 사이트는 다른 페이지의 틀(iframe) 안에서 열리지 않게 되어 있다 (`main.jsx`). 이 동작을 없애지 않는다.
+- Supabase 대시보드 설정(회원가입 끔, 익명 로그인 끔)을 켜자고 제안하지 않는다.
 
 ---
 

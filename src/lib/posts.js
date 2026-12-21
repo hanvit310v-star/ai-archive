@@ -5,6 +5,13 @@ export function safeUrl(url) {
   return typeof url === 'string' && /^https?:\/\//i.test(url.trim()) ? url.trim() : ''
 }
 
+// 사진 주소로 써도 안전한지 확인 — 웹 주소, 체험 모드의 사진 데이터(data:image)·임시 주소(blob:)만 허용
+export function safeImg(url) {
+  if (typeof url !== 'string') return ''
+  const u = url.trim()
+  return /^https?:\/\//i.test(u) || /^data:image\/(png|jpe?g|gif|webp|avif);/i.test(u) || /^blob:/i.test(u) ? u : ''
+}
+
 // 주소에서 사이트 이름만 뽑기 (예: https://www.youtube.com/watch?v=… → youtube.com)
 export function domainOf(url) {
   try {

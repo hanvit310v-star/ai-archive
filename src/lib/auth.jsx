@@ -39,6 +39,10 @@ export function useLogout() {
   const { showFlash } = useAuth()
   return async () => {
     await store.signOut()
+    // 이 브라우저에 남아 있던 글쓰기 자동 백업도 지우기 (공용 컴퓨터에서 초안이 남지 않게)
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith('ai-archive:backup:'))
+      .forEach((k) => localStorage.removeItem(k))
     navigate('/', { replace: true })
     showFlash('로그아웃했어요. 발행한 글은 계속 공개되고, 초안은 숨겨져요.')
   }

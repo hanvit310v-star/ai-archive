@@ -2,6 +2,8 @@ import { Link } from 'react-router'
 import { site } from '../config'
 import { usePageTitle } from '../lib/usePageTitle'
 import { reveal } from '../lib/motion'
+import { useProfile } from '../lib/profile'
+import Avatar from '../components/Avatar'
 
 // 이 아카이브의 기록 원칙 (✏️ 자유롭게 바꿔 보세요)
 const RULES = [
@@ -12,6 +14,7 @@ const RULES = [
 
 export default function About() {
   usePageTitle('소개')
+  const profile = useProfile()
   return (
     <div className="container">
       <section className="list-head">
@@ -26,7 +29,10 @@ export default function About() {
           {site.about.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
-          <p className="about__sign">— {site.author}</p>
+          <p className="about__sign">
+            <Avatar name={profile.name} src={profile.avatar} />
+            <span>— {profile.name}</span>
+          </p>
           {site.contact && (
             <p>
               <a href={site.contact} target="_blank" rel="noopener noreferrer">

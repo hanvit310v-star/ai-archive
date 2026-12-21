@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { site } from '../config'
 import { useAuth, useLogout } from '../lib/auth'
+import { useProfile } from '../lib/profile'
+import Avatar from './Avatar'
 
 function SearchIcon() {
   return (
@@ -17,6 +19,7 @@ const navClass = ({ isActive }) => (isActive ? 'nav-link is-active' : 'nav-link'
 export default function Header() {
   const { session, loading } = useAuth()
   const logout = useLogout()
+  const profile = useProfile()
   const { pathname } = useLocation()
   const [hidden, setHidden] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -66,6 +69,9 @@ export default function Header() {
                 </button>
                 <Link to="/write" className="btn btn--dark btn--sm">
                   글쓰기
+                </Link>
+                <Link to="/profile" className="icon-btn header__me" aria-label="프로필 (이름·사진 바꾸기)" title="프로필">
+                  <Avatar name={profile.name} src={profile.avatar} size="sm" />
                 </Link>
               </>
             ) : (

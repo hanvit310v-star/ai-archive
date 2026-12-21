@@ -10,6 +10,7 @@ import Search from './pages/Search'
 import Series from './pages/Series'
 import About from './pages/About'
 import Login from './pages/Login'
+import Profile from './pages/Profile'
 import NotFound from './pages/NotFound'
 
 // 글쓰기 화면(편집기)은 용량이 커서, 필요할 때만 불러와요
@@ -75,6 +76,7 @@ export default function App() {
           <Route path="/write" element={<RequireAuth><Write /></RequireAuth>} />
           <Route path="/write/:id" element={<RequireAuth><Write /></RequireAuth>} />
           <Route path="/drafts" element={<RequireAuth><Drafts /></RequireAuth>} />
+          <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         </div>

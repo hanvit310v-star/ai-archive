@@ -1,14 +1,16 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { KINDS, site } from '../config'
+import { KINDS } from '../config'
 import { store } from '../lib/store'
 import { useAuth } from '../lib/auth'
+import { useProfile } from '../lib/profile'
 import { formatDate, htmlToPlain, readingMinutes } from '../lib/text'
 import { usePageTitle } from '../lib/usePageTitle'
 import { domainOf, groupSeries, numberMap, pad3, related, safeUrl, youtubeId } from '../lib/posts'
 import { useReadingProgress } from '../lib/motion'
 import PostContent, { prepareContent } from '../components/PostContent'
 import { Arrow, GridCard, KindPill } from '../components/PostCard'
+import Avatar from '../components/Avatar'
 
 // 제목 단어가 하나씩 아래에서 올라오는 효과
 function RiseTitle({ text }) {
@@ -49,6 +51,7 @@ export default function Post() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { session, showFlash } = useAuth()
+  const profile = useProfile()
   const [post, setPost] = useState(undefined)
   const [all, setAll] = useState([])
   const [error, setError] = useState('')
@@ -186,8 +189,8 @@ export default function Post() {
         <div className="article__layout">
           <aside className="aside">
             <div className="aside__author">
-              <span className="avatar" aria-hidden="true">{site.author.trim().charAt(0).toUpperCase()}</span>
-              <span className="aside__name">{site.author}</span>
+              <Avatar name={profile.name} src={profile.avatar} />
+              <span className="aside__name">{profile.name}</span>
             </div>
             <dl>
               {url && (
