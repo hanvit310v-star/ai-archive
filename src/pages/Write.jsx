@@ -138,9 +138,8 @@ export default function Write() {
     setDirty(true)
   }
 
-  async function uploadCover(e) {
-    const file = e.target.files?.[0]
-    e.target.value = ''
+  // 커버 사진 저장 — 파일 선택과 붙여넣기(클립보드)가 함께 사용
+  async function saveCoverFile(file) {
     if (!file) return
     if (file.size > MAX_UPLOAD_MB * 1024 * 1024) return alert(`${MAX_UPLOAD_MB}MB 이하 사진만 올릴 수 있어요.`)
     setMessage('커버 사진 올리는 중…')
@@ -152,6 +151,29 @@ export default function Write() {
       setMessage(err.message)
     }
   }
+
+  function uploadCover(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    saveCoverFile(file)
+  }
+
+  // 붙여넣기: 클립보드에 사진이 있고, 글자 입력칸·본문 편집기에 커서가 없을 때만 커버로 넣는다
+  const saveCoverRef = useRef(saveCoverFile)
+  saveCoverRef.current = saveCoverFile
+  useEffect(() => {
+    function onPaste(e) {
+      const t = e.target
+      if (t instanceof HTMLElement && (t.closest('input, textarea, select') || t.isContentEditable)) return
+      const item = [...(e.clipboardData?.items || [])].find((i) => i.kind === 'file' && i.type.startsWith('image/'))
+      const file = item?.getAsFile()
+      if (!file) return
+      e.preventDefault()
+      saveCoverRef.current(file)
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [])
 
   async function save(nextStatus) {
     if (!title.trim()) {
@@ -271,7 +293,7 @@ export default function Write() {
         ) : (
           <button type="button" className="cover-drop" onClick={() => coverInput.current.click()}>
             <span className="cover-drop__plus">＋</span>
-            커버 사진 추가 <small>(선택)</small>
+            커버 사진 추가 <small>(선택 · 사진을 복사해 붙여넣기도 돼요)</small>
           </button>
         )}
         <input ref={coverInput} type="file" accept="image/*" hidden onChange={uploadCover} />
