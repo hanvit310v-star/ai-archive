@@ -66,12 +66,13 @@ src/
   components/
     Header.jsx         머리말: 로고 / 기록·시리즈·소개 / 검색·로그인(또는 서랍·로그아웃·글쓰기)
     PostCard.jsx       GridCard(격자 카드), ListItem(한 줄 목록), KindPill(배지), Cover(사진 없으면 옅은 회색 표지), Arrow
+    PasswordForm.jsx   새 비밀번호 두 번 입력 → 바꾸기 (8자 이상). 재설정 화면·프로필 화면에서 같이 씀
     Avatar.jsx         동그란 프로필 사진 (사진 없으면 이름 첫 글자). 크기 sm 32px · 기본 44px · lg 96px
     PostContent.jsx    본문 표시 + 목차용 id + 코드 복사 버튼 + 사진 크게 보기
     TagInput.jsx       태그 입력 칩
     editor/Editor.jsx  글쓰기 편집기와 도구 막대
     editor/icons.jsx   도구 막대 아이콘 (아래 디자인 규칙 참고)
-  pages/               Home, Post, Series, Search, Drafts, About, Login, Write, Profile, NotFound
+  pages/               Home, Post, Series, Search, Drafts, About, Login, ForgotPassword, ResetPassword, Write, Profile, NotFound
 supabase/schema.sql    표·보안 규칙·파일 창고 설정 (여러 번 실행해도 안전)
 ```
 
@@ -83,7 +84,9 @@ supabase/schema.sql    표·보안 규칙·파일 창고 설정 (여러 번 실�
 | `/series`, `/series/:name` | 시리즈 목록 / 시리즈 하나 | 누구나 |
 | `/search?q=` | 검색 (입력 후 0.3초 뒤 자동 검색) | 누구나 |
 | `/about` | 소개 | 누구나 |
-| `/login` | 로그인 | 누구나 |
+| `/login` | 로그인 (아래에 아이디 찾기 안내 · 비밀번호 찾기 링크) | 누구나 |
+| `/forgot-password` | 비밀번호 찾기: 이메일 넣으면 재설정 링크 메일 발송 | 누구나 |
+| `/reset-password` | 메일 링크로 들어와 새 비밀번호 정하기 | 재설정 링크를 받은 사람 |
 | `/write`, `/write/:id`, `/drafts` | 글쓰기·수정·서랍 | 로그인한 주인만 |
 | `/profile` | 이름·프로필 사진 바꾸기 (머리말 오른쪽 끝 사진 버튼) | 로그인한 주인만 |
 
@@ -114,7 +117,10 @@ supabase/schema.sql    표·보안 규칙·파일 창고 설정 (여러 번 실�
 
 ### 로그인
 - 회원가입은 꺼져 있고, 주인 계정 하나만 있다 (아이디는 이 문서에 적지 않는다).
-- 로그인 화면에 `@` 없이 아이디만 쓰면 뒤에 `@ai-archive.local`이 붙는다 (`LOGIN_DOMAIN`).
+- **아이디 = 계정 이메일(실제 메일 주소)**. 2026-12-21에 가짜 주소(`@ai-archive.local`)에서 실제 이메일로 바꿨다. `@` 없이 쓰면 예전처럼 `@ai-archive.local`을 붙여 시도한다 (`LOGIN_DOMAIN`, 하위 호환용).
+- 비밀번호 찾기: `resetPasswordForEmail` → 메일 링크 → `/reset-password`에서 `updateUser({ password })`. 링크 주소는 Supabase › Authentication › URL Configuration의 Redirect URLs에 등록돼 있어야 한다. Supabase 무료 기본 메일은 발송량이 적다.
+- **아이디 찾기는 화면에 아이디(이메일)를 보여 주지 않는다.** 찾는 방법만 안내한다 (관리자 이메일 노출·계정 존재 여부 확인 공격 방지). 비밀번호 찾기도 '등록된 이메일이라면 보냈다'로만 답한다.
+- 로그인한 상태에서는 `/profile`에서 비밀번호를 바로 바꿀 수 있다.
 - 앱을 열 때 저장된 로그인이 유효한지 서버에 확인하고, 아니면 자동 로그아웃한다.
 - 글쓰기 중 내용은 브라우저에 1초마다 자동 백업 → 다시 열면 "불러오기/버리기"를 고른다.
 
@@ -194,6 +200,7 @@ supabase/schema.sql    표·보안 규칙·파일 창고 설정 (여러 번 실�
 | 2026-12-21 | 글 화면을 레퍼런스 여백·비율로 정리: 읽는 영역의 선은 옅게, 커버 16:9 고정, Read Next에서 같은 시리즈 글 중복 제거 |
 | 2026-12-21 | 보안 강화: 쓰기 권한을 '로그인한 사람'→'등록된 주인 1명'으로 좁힘, 방문자는 필요한 칸만 읽기, 파일은 사진·영상만, 주소 칸 http(s)만, CSP·참조 정책·틀 차단 추가, 로그아웃 시 글쓰기 백업 삭제 |
 | 2026-12-21 | 로그인한 주인이 `/profile`에서 이름·프로필 사진을 바꿀 수 있음. 글 화면 작성자·소개 서명·머리말 사진 버튼에 반영. 사진은 컬러 그대로(카드 사진처럼 흑백 처리 안 함), 5MB 이하 사진 형식만 |
+| 2026-12-21 | 계정을 실제 이메일로 바꾸고 로그인 화면에 아이디 찾기(방법 안내만)·비밀번호 찾기(메일 재설정) 추가, 프로필에서 비밀번호 변경 |
 | 2026-12-21 | 글쓰기는 **로그인 유지 방식** 그대로 (한 번 로그인하면 로그아웃 전까지 유지). 로그인 없이 쓰기·익명 로그인은 하지 않는다. 발행 글은 링크만 있으면 누구나 바로 볼 수 있다 |
 
 ---

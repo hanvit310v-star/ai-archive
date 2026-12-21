@@ -115,6 +115,9 @@ const localStore = {
     listeners.forEach((cb) => cb(s))
     return s
   },
+  // 체험 모드에는 메일이 없으니 성공한 것처럼만 동작해요
+  async requestPasswordReset() {},
+  async updatePassword() {},
   async signOut() {
     sessionStorage.removeItem(SESSION_KEY)
     listeners.forEach((cb) => cb(null))
@@ -136,9 +139,13 @@ const TYPE_ERROR = '사진(JPG·PNG·GIF·WebP·AVIF)이나 영상(MP4·WebM·MO
 
 function friendly(error) {
   const msg = error?.message || ''
-  if (/Invalid login credentials/i.test(msg)) return new Error('아이디 또는 비밀번호가 맞지 않아요.')
+  if (/Invalid login credentials/i.test(msg)) return new Error('아이디(이메일) 또는 비밀번호가 맞지 않아요.')
   if (/Email not confirmed/i.test(msg)) return new Error('이메일 인증이 아직 안 됐어요. Supabase에서 사용자 상태를 확인해 주세요.')
   if (/exceeded the maximum allowed size|Payload too large/i.test(msg)) return new Error('파일이 너무 커요. 50MB 이하 파일만 올릴 수 있어요.')
+  if (/rate limit|only request this after|too many requests/i.test(msg)) return new Error('요청이 너무 잦아요. 잠시 뒤(몇 분~1시간) 다시 시도해 주세요.')
+  if (/should be different from the old/i.test(msg)) return new Error('지금 쓰는 비밀번호와 다른 비밀번호를 정해 주세요.')
+  if (/Password should be|weak password|at least \d+ characters/i.test(msg)) return new Error('비밀번호가 너무 짧거나 쉬워요. 8자 이상으로 정해 주세요.')
+  if (/Auth session missing|session.*expired|invalid.*token/i.test(msg)) return new Error('링크가 만료됐어요. 비밀번호 찾기를 다시 해 주세요.')
   if (/Could not find the table|relation .* does not exist/i.test(msg)) return new Error('데이터베이스 설정이 아직 안 됐어요. Supabase에서 schema.sql을 한 번 실행해 주세요.')
   if (/mime type|not supported|invalid_mime/i.test(msg)) return new Error(TYPE_ERROR)
   if (/row-level security|permission denied/i.test(msg)) return new Error('권한이 없어요. 다시 로그인해 주세요.')
@@ -229,6 +236,18 @@ const supaStore = {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw friendly(error)
     return data.session
+  },
+  // 비밀번호 재설정 메일 보내기. 메일의 링크를 누르면 이 사이트의 /reset-password 화면으로 돌아와요.
+  // (이 주소는 Supabase > Authentication > URL Configuration 의 Redirect URLs 에 등록돼 있어야 해요)
+  async requestPasswordReset(email) {
+    const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}reset-password`
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
+    if (error) throw friendly(error)
+  },
+  // 로그인한 상태(또는 재설정 링크로 들어온 상태)에서 새 비밀번호로 바꾸기
+  async updatePassword(password) {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) throw friendly(error)
   },
   async signOut() {
     // 이 브라우저의 로그인만 끝내기 (서버 응답이 실패해도 브라우저 쪽 정보는 지움)

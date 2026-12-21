@@ -11,6 +11,8 @@ import Series from './pages/Series'
 import About from './pages/About'
 import Login from './pages/Login'
 import Profile from './pages/Profile'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 import NotFound from './pages/NotFound'
 
 // 글쓰기 화면(편집기)은 용량이 커서, 필요할 때만 불러와요
@@ -73,6 +75,8 @@ export default function App() {
           <Route path="/series/:name" element={<Series />} />
           <Route path="/about" element={<About />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/write" element={<RequireAuth><Write /></RequireAuth>} />
           <Route path="/write/:id" element={<RequireAuth><Write /></RequireAuth>} />
           <Route path="/drafts" element={<RequireAuth><Drafts /></RequireAuth>} />

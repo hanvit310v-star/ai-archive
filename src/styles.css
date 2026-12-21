@@ -282,6 +282,12 @@ a:hover .cover__quote { transform: translateY(-6px); }
 .avatar--lg { width: 96px; height: 96px; font-size: 32px; }
 .header__me { flex-shrink: 0; }
 .auth__title.auth__title--long { font-size: clamp(44px, 7vw, 64px); } /* 'PROFILE'처럼 긴 단어가 줄바꿈되지 않게 */
+/* 로그인 아래 '아이디 찾기 · 비밀번호 찾기' (글자 링크지만 누름 영역은 44px) */
+.auth__links { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--fs-sm); color: var(--muted); }
+.auth__links a, .auth__links button { background: none; border: 0; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--ink-2); font-size: var(--fs-sm); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.auth__links a:hover, .auth__links button:hover { color: var(--ink); text-decoration-thickness: 2px; }
+.auth__hint { margin: 0; padding: 14px 16px; background: var(--soft); font-size: var(--fs-sm); line-height: 1.7; color: var(--ink-2); }
+.auth__section { margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--hair); display: flex; flex-direction: column; gap: 20px; }
 .profile-photo { display: flex; align-items: center; gap: 20px; }
 .profile-photo__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .aside__name { font-size: 17px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; }

@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth'
 import { useProfile } from '../lib/profile'
 import { usePageTitle } from '../lib/usePageTitle'
 import Avatar from '../components/Avatar'
+import PasswordForm from '../components/PasswordForm'
 import { MAX_UPLOAD_MB } from '../config'
 
 // 프로필 사진으로 쓸 수 있는 형식 (SVG처럼 코드를 숨길 수 있는 형식은 제외)
@@ -95,6 +96,12 @@ export default function Profile() {
           {busy === 'save' ? '저장 중…' : '저장'}
         </button>
       </form>
+
+      {/* 비밀번호 바꾸기 (로그인한 상태라 메일 없이 바로 바꿀 수 있어요) */}
+      <section className="auth__section">
+        <p className="label">비밀번호</p>
+        <PasswordForm onDone={() => showFlash('비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 쓰세요.')} />
+      </section>
     </div>
   )
 }
