@@ -45,13 +45,13 @@ export default function Header() {
         </Link>
         <nav className="header__nav" aria-label="주 메뉴">
           <NavLink to="/" end className={navClass}>
-            기록
+            Archive
           </NavLink>
           <NavLink to="/series" className={navClass}>
-            시리즈
+            Series
           </NavLink>
           <NavLink to="/about" className={navClass}>
-            소개
+            About
           </NavLink>
         </nav>
         <div className="header__actions">

@@ -90,10 +90,11 @@ a:hover .u-line { background-size: 100% 1.5px; }
 .pill[aria-expanded='true'] .chev { transform: rotate(180deg); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-/* ── 배지 (누를 수 없는 표시: 형식 등) — 칩과 모양을 달리해 버튼으로 오해하지 않게 ── */
+/* ── 배지 (누를 수 없는 표시: 형식 등) — 칩(.pill)과 같은 모양을 작게(22px). 누를 수 없으니 마우스 반응은 없음 ── */
 .badge {
-  display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px;
-  background: var(--soft); color: var(--ink-2); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; line-height: 1;
+  display: inline-flex; align-items: center; height: 22px; padding: 0 9px;
+  border: 1px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink);
+  font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; line-height: 1;
 }
 
 /* ── 버튼 ── */
@@ -143,7 +144,8 @@ a:hover .u-line { background-size: 100% 1.5px; }
   transform: scaleX(0); transform-origin: right; transition: transform .4s var(--ease);
 }
 .nav-link:hover::after, .nav-link.is-active::after { transform: scaleX(1); transform-origin: left; }
-.header__actions { display: flex; align-items: center; gap: 12px; }
+/* 머리말 오른쪽(검색·서랍·로그아웃·글쓰기)도 메뉴(Archive·Series·About)와 같은 간격 */
+.header__actions { display: flex; align-items: center; gap: 22px; }
 
 /* ── 홈: 큰 제호 ── */
 .masthead { padding: clamp(28px, 5vw, 56px) 0 0; }
@@ -297,6 +299,8 @@ a:hover .cover__quote { transform: translateY(-6px); }
 .aside dd a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .aside__tools { display: flex; gap: 8px; flex-wrap: wrap; }
 .toc { border-top: 1px solid var(--hair); padding-top: 18px; }
+/* '목차' 제목은 위의 Share·Source 이름(dt)과 같은 크기·굵기 */
+.toc__title { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--ink); }
 .toc ol { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
 .toc a { color: var(--muted); display: block; line-height: 1.45; transition: color .2s, transform .3s var(--ease); }
 .toc a:hover { color: var(--ink); }
@@ -498,7 +502,7 @@ a:hover .cover__quote { transform: translateY(-6px); }
 @media (max-width: 760px) {
   .header__inner { height: auto; padding-top: 14px; padding-bottom: 0; flex-wrap: wrap; gap: 6px 14px; }
   .logo { flex: 1; }
-  .header__actions { gap: 10px; }
+  .header__actions { gap: 20px; }
   .header__nav { order: 3; flex-basis: 100%; margin: 0; gap: 20px; padding: 8px 0 10px; }
   .grid, .grid--2 { grid-template-columns: 1fr; }
   .card .cover { aspect-ratio: 4 / 3 !important; }

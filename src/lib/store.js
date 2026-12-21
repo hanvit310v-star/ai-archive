@@ -153,23 +153,49 @@ function friendly(error) {
   return new Error(msg || '알 수 없는 문제가 생겼어요.')
 }
 
+// 로그인 정보가 만료·손상돼서 생긴 문제인지 (방문자 읽기에는 로그인이 필요 없어요)
+function isAuthProblem(error) {
+  return [401, 403].includes(error?.status) || /jwt|row-level security|permission denied/i.test(error?.message || '')
+}
+
+// 공개 글 읽기: 브라우저에 남은 오래된 로그인 때문에 막히면, 그 로그인을 지우고 방문자로 한 번 더 읽어요.
+// (발행한 글은 로그인 없이 누구나 볼 수 있어야 하니까요)
+async function readAsGuestIfNeeded(run) {
+  const first = await run()
+  if (!first.error || !isAuthProblem(first.error)) return first
+  const { data } = await supabase.auth.getSession()
+  if (!data.session) return first
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+  return run()
+}
+
+// 읽기에서 생긴 문제는 방문자에게 '다시 로그인' 대신 새로고침을 안내해요
+function friendlyRead(error) {
+  if (isAuthProblem(error)) return new Error('글을 불러오지 못했어요. 페이지를 새로고침해 주세요.')
+  return friendly(error)
+}
+
 const supaStore = {
   async listPosts({ kind, tag, status = 'published', q, limit = 300 } = {}) {
     const orderCol = status === 'published' ? 'published_at' : 'updated_at'
-    let query = supabase.from('posts').select(LIST_COLS).eq('status', status).order(orderCol, { ascending: false }).limit(limit)
-    if (kind) query = query.eq('kind', kind)
-    if (tag) query = query.contains('tags', [tag])
     const s = cleanSearch(q)
-    if (s) query = query.ilike('plain_text', `%${s}%`)
-    const { data, error } = await query
-    if (error) throw friendly(error)
+    const build = () => {
+      let query = supabase.from('posts').select(LIST_COLS).eq('status', status).order(orderCol, { ascending: false }).limit(limit)
+      if (kind) query = query.eq('kind', kind)
+      if (tag) query = query.contains('tags', [tag])
+      if (s) query = query.ilike('plain_text', `%${s}%`)
+      return query
+    }
+    // 초안 목록(서랍)은 주인 전용이라 방문자로 다시 읽지 않아요
+    const { data, error } = status === 'published' ? await readAsGuestIfNeeded(build) : await build()
+    if (error) throw status === 'published' ? friendlyRead(error) : friendly(error)
     return data
   },
   async getPost(id) {
-    const { data, error } = await supabase.from('posts').select(POST_COLS).eq('id', id).maybeSingle()
+    const { data, error } = await readAsGuestIfNeeded(() => supabase.from('posts').select(POST_COLS).eq('id', id).maybeSingle())
     if (error) {
       if (/invalid input syntax for type uuid/i.test(error.message)) return null
-      throw friendly(error)
+      throw friendlyRead(error)
     }
     return data
   },

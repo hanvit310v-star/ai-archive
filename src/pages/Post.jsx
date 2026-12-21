@@ -195,13 +195,13 @@ export default function Post() {
             <dl>
               {url && (
                 <>
-                  <dt>출처</dt>
+                  <dt>Source</dt>
                   <dd><a href={url} target="_blank" rel="noopener noreferrer" className="text-link">{domainOf(url)} ↗</a></dd>
                 </>
               )}
-              <dt>공유</dt>
+              <dt>Share</dt>
               <dd>
-                <button type="button" className="link-btn text-link" onClick={copyLink}>주소 복사</button>
+                <button type="button" className="link-btn text-link" onClick={copyLink}>Copy link</button>
               </dd>
             </dl>
             {session && (
@@ -212,7 +212,7 @@ export default function Post() {
             )}
             {prepared.headings.length > 1 && (
               <nav className="toc" aria-label="목차">
-                <p className="label">목차</p>
+                <p className="toc__title">목차</p>
                 <ol>
                   {prepared.headings.map((h) => (
                     <li key={h.id} className={h.level === 3 ? 'toc--h3' : ''}>
