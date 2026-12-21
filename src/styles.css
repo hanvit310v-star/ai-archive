@@ -315,6 +315,8 @@ a:hover .cover__quote { transform: translateY(-6px); }
 .prose > p:first-child { font-size: 1.12em; font-weight: 600; line-height: 1.75; letter-spacing: -.015em; color: var(--ink); }
 .prose p { margin: 0; }
 .prose p + p { margin-top: 1.1em; }
+/* 글쓰기에서 일부러 넣은 빈 줄(빈 문단)도 한 줄 높이로 보이게 */
+.prose p:empty::after { content: '\200b'; }
 .prose h2 { font-size: 26px; font-weight: 800; line-height: 1.35; letter-spacing: -.04em; margin: 2.4em 0 .3em; color: var(--ink); scroll-margin-top: 90px; }
 .prose h3 { font-size: 20px; font-weight: 700; line-height: 1.45; letter-spacing: -.03em; margin: 1.9em 0 .15em; color: var(--ink); scroll-margin-top: 90px; }
 .prose a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
