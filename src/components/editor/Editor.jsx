@@ -31,7 +31,35 @@ export default function Editor({ content, onChange, onUpload }) {
     ],
     content,
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
+    editorProps: {
+      // 클립보드에 사진이 있으면 올려서 커서 위치에 넣는다 (글자만 있으면 기본 동작)
+      handlePaste: (_view, event) => {
+        const item = [...(event.clipboardData?.items || [])].find((i) => i.kind === 'file' && i.type.startsWith('image/'))
+        const file = item?.getAsFile()
+        if (!file) return false
+        pasteImageRef.current(file)
+        return true
+      },
+    },
   })
+
+  // 붙여넣은 사진 올리기 (항상 최신 onUpload를 쓰도록 ref에 보관)
+  const pasteImageRef = useRef(() => {})
+  pasteImageRef.current = async (file) => {
+    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      alert(`파일이 너무 커요. ${MAX_UPLOAD_MB}MB 이하만 올릴 수 있어요.`)
+      return
+    }
+    setBusy('사진 올리는 중…')
+    try {
+      const url = await onUpload(file)
+      editor.chain().focus().setImage({ src: url, alt: file.name }).run()
+    } catch (err) {
+      alert(err.message)
+    } finally {
+      setBusy('')
+    }
+  }
 
   const state = useEditorState({
     editor,
