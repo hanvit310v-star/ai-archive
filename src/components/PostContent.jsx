@@ -11,6 +11,14 @@ DOMPurify.addHook('uponSanitizeElement', (node, data) => {
   }
 })
 
+// 새 창으로 열리는 링크는 원래 페이지를 건드리지 못하게 (탭 바꿔치기 공격 방지)
+DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+  if (node.tagName === 'A' && node.getAttribute('target')) {
+    node.setAttribute('target', '_blank')
+    node.setAttribute('rel', 'noopener noreferrer')
+  }
+})
+
 const PURIFY = {
   ADD_TAGS: ['iframe', 'video'],
   ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'controls', 'playsinline', 'preload', 'target', 'data-youtube-video'],
@@ -24,6 +32,11 @@ export function prepareContent(html) {
   const clean = DOMPurify.sanitize(html || '', PURIFY)
   const doc = new DOMParser().parseFromString(`<div>${clean}</div>`, 'text/html')
   const root = doc.body.firstChild
+  // 문단 맨 끝의 줄바꿈(Shift+Enter)은 브라우저가 무시해서 글 화면에서 사라져요.
+  // 편집기에서 보이던 그대로 보이도록 줄바꿈을 하나 더 붙여요.
+  root.querySelectorAll('p, li').forEach((el) => {
+    if (el.lastChild?.nodeName === 'BR') el.append(doc.createElement('br'))
+  })
   const headings = []
   root.querySelectorAll('h2, h3').forEach((h, i) => {
     const text = h.textContent.trim()
