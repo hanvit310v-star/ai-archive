@@ -36,7 +36,8 @@ export default function Login() {
 
   return (
     <div className="container auth">
-      <h1 className="auth__title">로그인</h1>
+      <p className="label" style={{ marginBottom: 14 }}>로그인</p>
+      <h1 className="auth__title">Sign in</h1>
       {isDemo ? (
         <>
           <p className="auth__desc">

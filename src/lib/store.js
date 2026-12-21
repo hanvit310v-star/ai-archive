@@ -8,7 +8,7 @@ import { cleanSearch } from './text'
 export { isDemo }
 
 /* ───────────── 체험 모드 (브라우저 저장소) ───────────── */
-const KEY = 'ai-archive:demo-posts:v1'
+const KEY = 'ai-archive:demo-posts:v2'
 const SESSION_KEY = 'ai-archive:demo-session'
 const listeners = new Set()
 
@@ -109,7 +109,7 @@ const localStore = {
 }
 
 /* ───────────── Supabase 모드 ───────────── */
-const LIST_COLS = 'id,title,subtitle,excerpt,cover_url,kind,tags,status,created_at,updated_at,published_at'
+const LIST_COLS = 'id,title,subtitle,excerpt,cover_url,kind,tags,series,link_url,status,created_at,updated_at,published_at'
 
 function friendly(error) {
   const msg = error?.message || ''

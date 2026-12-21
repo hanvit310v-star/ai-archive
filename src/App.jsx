@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react'
-import { Route, Routes, useLocation } from 'react-router'
+import { Route, Routes, useLocation, useNavigate } from 'react-router'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import DemoBanner from './components/DemoBanner'
@@ -8,6 +8,7 @@ import Home from './pages/Home'
 import Post from './pages/Post'
 import Drafts from './pages/Drafts'
 import Search from './pages/Search'
+import Series from './pages/Series'
 import About from './pages/About'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound'
@@ -18,8 +19,25 @@ const Write = lazy(() => import('./pages/Write'))
 function ScrollToTop() {
   const { pathname } = useLocation()
   useEffect(() => {
-    window.scrollTo(0, 0)
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname])
+  return null
+}
+
+// 키보드 단축키: '/' 를 누르면 검색 화면으로 (글 입력 중에는 무시)
+function Shortcuts() {
+  const navigate = useNavigate()
+  useEffect(() => {
+    const onKey = (e) => {
+      const t = e.target
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return
+      if (t.closest?.('input, textarea, [contenteditable="true"]')) return
+      e.preventDefault()
+      navigate('/search')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navigate])
   return null
 }
 
@@ -41,14 +59,18 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <Shortcuts />
       <DemoBanner />
       {!isWriting && <Header />}
       <main className={isWriting ? 'main main--write' : 'main'}>
         <Suspense fallback={<div className="page-loading">불러오는 중…</div>}>
+        <div className="page" key={isWriting ? "write" : pathname}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/post/:id" element={<Post />} />
           <Route path="/search" element={<Search />} />
+          <Route path="/series" element={<Series />} />
+          <Route path="/series/:name" element={<Series />} />
           <Route path="/about" element={<About />} />
           <Route path="/login" element={<Login />} />
           <Route path="/write" element={<RequireAuth><Write /></RequireAuth>} />
@@ -56,6 +78,7 @@ export default function App() {
           <Route path="/drafts" element={<RequireAuth><Drafts /></RequireAuth>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </div>
         </Suspense>
       </main>
       {!isWriting && <Footer />}

@@ -1,23 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { KINDS, MAX_UPLOAD_MB } from '../config'
 import { store, isDemo } from '../lib/store'
 import { formatTime, htmlToPlain, makeExcerpt } from '../lib/text'
 import { usePageTitle } from '../lib/usePageTitle'
 import Editor from '../components/editor/Editor'
 import TagInput from '../components/TagInput'
+import { safeUrl } from '../lib/posts'
 
 export default function Write() {
   const { id } = useParams()
   const navigate = useNavigate()
   const coverInput = useRef(null)
   const titleRef = useRef(null)
+  const [params] = useSearchParams()
 
   const [loaded, setLoaded] = useState(!id)
   const [status, setStatus] = useState('draft')
   const [title, setTitle] = useState('')
   const [subtitle, setSubtitle] = useState('')
-  const [kind, setKind] = useState('article')
+  const [kind, setKind] = useState(KINDS[params.get('kind')] ? params.get('kind') : 'article')
+  const [linkUrl, setLinkUrl] = useState('')
+  const [series, setSeries] = useState('')
+  const [seriesNames, setSeriesNames] = useState([]) // 이미 있는 시리즈 이름 (골라 쓰기)
   const [tags, setTags] = useState([])
   const [cover, setCover] = useState('')
   const [content, setContent] = useState('')
@@ -46,6 +51,8 @@ export default function Write() {
     setTitle(p.title || '')
     setSubtitle(p.subtitle || '')
     setKind(p.kind || 'article')
+    setLinkUrl(p.link_url || '')
+    setSeries(p.series || '')
     setTags(p.tags || [])
     setCover(p.cover_url || '')
     setContent(p.content || '')
@@ -79,14 +86,14 @@ export default function Write() {
       try {
         localStorage.setItem(
           backupKey,
-          JSON.stringify({ title, subtitle, kind, tags, cover_url: cover, content, savedAt: new Date().toISOString() }),
+          JSON.stringify({ title, subtitle, kind, link_url: linkUrl, series, tags, cover_url: cover, content, savedAt: new Date().toISOString() }),
         )
       } catch {
         /* 저장 공간이 부족하면 백업만 건너뜀 */
       }
     }, 1000)
     return () => clearTimeout(t)
-  }, [dirty, title, subtitle, kind, tags, cover, content, backupKey])
+  }, [dirty, title, subtitle, kind, linkUrl, series, tags, cover, content, backupKey])
 
   function restoreBackup() {
     applyFields(backup)
@@ -99,6 +106,13 @@ export default function Write() {
     localStorage.removeItem(backupKey)
     setBackup(null)
   }
+
+  // 시리즈 이름 후보 불러오기 (발행 글 + 초안)
+  useEffect(() => {
+    Promise.all([store.listPosts(), store.listPosts({ status: 'draft' })])
+      .then(([a, b]) => setSeriesNames([...new Set([...a, ...b].map((p) => p.series).filter(Boolean))]))
+      .catch(() => {})
+  }, [])
 
   // 저장하지 않고 창을 닫으려 하면 한 번 물어보기
   useEffect(() => {
@@ -145,6 +159,10 @@ export default function Write() {
       titleRef.current?.focus()
       return
     }
+    if (kind === 'link' && !safeUrl(linkUrl)) {
+      setMessage('링크 주소를 https:// 로 시작하게 입력해 주세요.')
+      return
+    }
     setSaving(true)
     setMessage('')
     const plain = htmlToPlain(content)
@@ -152,11 +170,13 @@ export default function Write() {
       title: title.trim(),
       subtitle: subtitle.trim(),
       kind,
+      link_url: kind === 'link' ? safeUrl(linkUrl) : null,
+      series: series.trim() || null,
       tags,
       cover_url: cover || null,
       content,
       excerpt: makeExcerpt(plain),
-      plain_text: [title, subtitle, tags.join(' '), plain].join('\n'),
+      plain_text: [title, subtitle, series, tags.join(' '), kind === 'link' ? linkUrl : '', plain].join('\n'),
       status: nextStatus,
     }
     try {
@@ -177,9 +197,23 @@ export default function Write() {
     }
   }
 
-  if (!loaded) return <div className="page-loading">불러오는 중…</div>
-
   const isPublished = status === 'published'
+
+  // ⌘S / Ctrl+S 로 저장 (발행 글이면 수정 완료, 아니면 임시저장)
+  const saveRef = useRef(save)
+  saveRef.current = () => save(isPublished ? 'published' : 'draft')
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        saveRef.current()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  if (!loaded) return <div className="page-loading">불러오는 중…</div>
 
   return (
     <div className="write">
@@ -192,7 +226,7 @@ export default function Write() {
           ← 나가기
         </Link>
         <span className="write-bar__msg" role="status">
-          {message || (isDemo ? '체험 모드 · 이 브라우저에만 저장돼요' : dirty ? '저장되지 않은 변경 사항' : '')}
+          {message || (dirty ? <>저장되지 않은 변경 사항 · <kbd>⌘S</kbd> 저장</> : isDemo ? '체험 모드 · 이 브라우저에만 저장돼요' : <><kbd>⌘S</kbd> 로 저장할 수 있어요</>)}
         </span>
         <div className="write-bar__actions">
           {isPublished ? (
@@ -260,6 +294,8 @@ export default function Write() {
         />
 
         <div className="write__fields">
+          <div className="write__field">
+          <span>형식</span>
           <div className="segmented" role="radiogroup" aria-label="형식">
             {Object.entries(KINDS).map(([key, label]) => (
               <button
@@ -274,7 +310,26 @@ export default function Write() {
               </button>
             ))}
           </div>
-          <TagInput tags={tags} onChange={touch(setTags)} />
+          </div>
+          {kind === 'link' && (
+            <label className="write__field">
+              <span>주소</span>
+              <input className="plain" type="url" inputMode="url" placeholder="https:// 기사·영상 주소를 붙여 넣으세요 (유튜브면 영상이 바로 보여요)" value={linkUrl} onChange={(e) => touch(setLinkUrl)(e.target.value)} />
+            </label>
+          )}
+          <label className="write__field">
+            <span>시리즈</span>
+            <input className="plain" list="series-names" placeholder="선택 · 같은 이름끼리 순서대로 묶여요" value={series} onChange={(e) => touch(setSeries)(e.target.value)} />
+            <datalist id="series-names">
+              {seriesNames.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+          </label>
+          <div className="write__field">
+            <span>태그</span>
+            <TagInput tags={tags} onChange={touch(setTags)} />
+          </div>
         </div>
 
         <Editor key={editorKey} content={content} onChange={touch(setContent)} onUpload={(f) => store.uploadFile(f)} />

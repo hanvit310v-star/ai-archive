@@ -15,6 +15,7 @@ const posts = [
     subtitle: '흩어진 AI 공부 기록을 한곳에 모으기로 했다',
     kind: 'article',
     tags: ['아카이브', '기록'],
+    series: '아카이브 사용 설명서',
     cover_url: img('cover-1.svg'),
     status: 'published',
     days: 0,
@@ -39,6 +40,7 @@ const posts = [
     subtitle: '잘 된 프롬프트는 다시 쓸 수 있게 남겨 두자',
     kind: 'article',
     tags: ['프롬프트', '템플릿'],
+    series: '아카이브 사용 설명서',
     cover_url: img('cover-2.svg'),
     status: 'published',
     days: 2,
@@ -83,6 +85,7 @@ const posts = [
     subtitle: '유튜브 링크도, 직접 찍은 짧은 영상도 글 안에 넣을 수 있다',
     kind: 'video',
     tags: ['사용법', '영상'],
+    series: '아카이브 사용 설명서',
     cover_url: img('cover-4.svg'),
     status: 'published',
     days: 9,
@@ -93,6 +96,21 @@ const posts = [
 <h2>2. 영상 파일 직접 올리기</h2>
 <p><strong>영상</strong> 버튼을 누르고 mp4 파일을 고르면 업로드됩니다. 무료 요금제에서는 파일 하나에 50MB까지 올릴 수 있어요. 화면 녹화나 짧은 데모 영상에 알맞습니다.</p>
 <blockquote><p>영상 아래에는 무엇이 인상 깊었는지 두세 줄이라도 적어 두면, 나중에 다시 볼 때 훨씬 도움이 돼요.</p></blockquote>
+`,
+  },
+  {
+    id: 'sample-link',
+    title: 'Supabase 공식 문서',
+    subtitle: '이 아카이브의 글과 사진이 저장되는 곳의 설명서',
+    kind: 'link',
+    link_url: 'https://supabase.com/docs',
+    tags: ['도구', '사용법'],
+    cover_url: null,
+    status: 'published',
+    days: 3,
+    content: `
+<p>링크 형식은 읽은 기사나 영상의 주소를 짧은 메모와 함께 남기는 스크랩이에요. 글쓰기 화면에서 형식을 ‘링크’로 고르고 주소를 붙여 넣으면 됩니다.</p>
+<p>유튜브 주소를 넣으면 대표 이미지와 플레이어가 자동으로 붙어요.</p>
 `,
   },
   {

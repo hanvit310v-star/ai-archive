@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import DOMPurify from 'dompurify'
 
 // 본문 HTML을 화면에 안전하게 보여주기 (위험한 코드 제거, 유튜브 플레이어만 허용)
@@ -11,17 +11,82 @@ DOMPurify.addHook('uponSanitizeElement', (node, data) => {
   }
 })
 
+const PURIFY = {
+  ADD_TAGS: ['iframe', 'video'],
+  ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'controls', 'playsinline', 'preload', 'target', 'data-youtube-video'],
+  ADD_DATA_URI_TAGS: ['video'],
+  // 체험 모드의 임시 파일 주소(blob:)도 허용
+  ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel|blob):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
+}
+
+// 본문을 정리하고, 소제목에 이동용 이름(id)을 붙여 목차를 만들어요
+export function prepareContent(html) {
+  const clean = DOMPurify.sanitize(html || '', PURIFY)
+  const doc = new DOMParser().parseFromString(`<div>${clean}</div>`, 'text/html')
+  const root = doc.body.firstChild
+  const headings = []
+  root.querySelectorAll('h2, h3').forEach((h, i) => {
+    const text = h.textContent.trim()
+    if (!text) return
+    h.id = `sec-${i + 1}`
+    headings.push({ id: h.id, text, level: h.tagName === 'H2' ? 2 : 3 })
+  })
+  return { html: root.innerHTML, headings }
+}
+
 export default function PostContent({ html }) {
-  const clean = useMemo(
-    () =>
-      DOMPurify.sanitize(html || '', {
-        ADD_TAGS: ['iframe', 'video'],
-        ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'controls', 'playsinline', 'preload', 'target', 'data-youtube-video'],
-        ADD_DATA_URI_TAGS: ['video'],
-        // 체험 모드의 임시 파일 주소(blob:)도 허용
-        ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel|blob):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
-      }),
-    [html],
+  const ref = useRef(null)
+  const [zoom, setZoom] = useState('')
+  // 글자 그대로 받으면 여기서 정리하고, 이미 정리된 것(prepareContent 결과)을 받으면 그대로 써요
+  const prepared = useMemo(() => (typeof html === 'string' ? prepareContent(html) : html), [html])
+
+  // 코드·프롬프트 블록마다 '복사' 버튼 달기
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.querySelectorAll('pre').forEach((pre) => {
+      if (pre.querySelector('.copy-btn')) return
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'copy-btn'
+      b.textContent = '복사'
+      b.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(pre.querySelector('code')?.innerText || pre.innerText)
+          b.textContent = '복사됨'
+          b.classList.add('is-done')
+          setTimeout(() => {
+            b.textContent = '복사'
+            b.classList.remove('is-done')
+          }, 1600)
+        } catch {
+          b.textContent = '복사 실패'
+        }
+      })
+      pre.appendChild(b)
+    })
+  }, [prepared])
+
+  // 사진을 누르면 크게 보기
+  function onClick(e) {
+    if (e.target.tagName === 'IMG') setZoom(e.target.currentSrc || e.target.src)
+  }
+
+  useEffect(() => {
+    if (!zoom) return
+    const onKey = (e) => e.key === 'Escape' && setZoom('')
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [zoom])
+
+  return (
+    <>
+      <div ref={ref} className="prose" onClick={onClick} dangerouslySetInnerHTML={{ __html: prepared.html }} />
+      {zoom && (
+        <div className="lightbox" role="dialog" aria-label="사진 크게 보기 (누르거나 Esc로 닫기)" onClick={() => setZoom('')}>
+          <img src={zoom} alt="" />
+        </div>
+      )}
+    </>
   )
-  return <div className="prose" dangerouslySetInnerHTML={{ __html: clean }} />
 }

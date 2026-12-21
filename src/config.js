@@ -1,7 +1,7 @@
 // ✏️ 사이트에 보이는 이름과 소개 문구는 여기서 바꾸면 돼요.
 export const site = {
   name: 'AI Archive',
-  tagline: 'AI를 읽고, 보고,\n기록합니다',
+  tagline: 'AI를 읽고, 보고, 기록합니다.',
   description: 'AI에 관한 글과 영상, 사진을 차곡차곡 모아 두는 개인 아카이브입니다.',
   author: 'AI Archive 기록자', // 내 이름이나 닉네임으로 바꿔 보세요
   about: [
@@ -17,6 +17,7 @@ export const KINDS = {
   article: '글',
   video: '영상',
   photo: '사진',
+  link: '링크', // 기사·영상 주소를 짧은 메모와 함께 모아 두는 스크랩
 }
 
 // 로그인할 때 '@' 없이 아이디만 쓰면 뒤에 이 주소를 붙여요.

@@ -1,18 +1,32 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { store } from '../lib/store'
 import { usePageTitle } from '../lib/usePageTitle'
-import PostCard from '../components/PostCard'
+import { ListItem } from '../components/PostCard'
 
 export default function Search() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') || ''
   const [text, setText] = useState(q)
   const [results, setResults] = useState(null)
+  const [tags, setTags] = useState([])
   const [error, setError] = useState('')
   usePageTitle(q ? `'${q}' 검색` : '검색')
 
+  // 검색어가 없을 때 눌러 볼 수 있는 자주 쓴 태그
   useEffect(() => {
+    store
+      .listPosts()
+      .then((list) => {
+        const count = {}
+        list.forEach((p) => p.tags?.forEach((t) => (count[t] = (count[t] || 0) + 1)))
+        setTags(Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([t]) => t))
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    setText(q)
     if (!q.trim()) {
       setResults(null)
       return
@@ -37,24 +51,43 @@ export default function Search() {
           type="search"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="제목, 내용, #태그로 찾아보세요"
+          placeholder="무엇을 찾을까요?"
           aria-label="검색어"
         />
         <button type="submit" className="btn btn--dark">검색</button>
       </form>
+      <div className="search__hint">
+        {results ? (
+          <span>‘{q}’ 검색 결과 <strong>{results.length}</strong>개</span>
+        ) : (
+          <span>제목·본문·태그·시리즈 이름에서 찾아요.</span>
+        )}
+        <span className="muted">어느 화면에서든 / 키를 누르면 여기로 와요</span>
+      </div>
+
+      {!q && tags.length > 0 && (
+        <div className="search__suggest">
+          {tags.map((t) => (
+            <Link key={t} to={`/search?q=${encodeURIComponent(t)}`} className="pill pill--lg pill--ghost">
+              #{t}
+            </Link>
+          ))}
+        </div>
+      )}
 
       {error && <p className="notice notice--error">{error}</p>}
-      {results && (
-        <p className="search__count">
-          ‘{q}’ 검색 결과 <strong>{results.length}</strong>개
-        </p>
+      {results?.length === 0 && (
+        <div className="empty">
+          <p>찾는 기록이 없어요. 다른 단어로 검색해 보세요.</p>
+        </div>
       )}
-      {results?.length === 0 && <div className="empty"><p>찾는 기록이 없어요. 다른 단어로 검색해 보세요.</p></div>}
-      <div className="rows">
-        {results?.map((p) => (
-          <PostCard key={p.id} post={p} />
-        ))}
-      </div>
+      {results?.length > 0 && (
+        <div className="items" style={{ marginTop: 40 }}>
+          {results.map((p, i) => (
+            <ListItem key={p.id} post={p} index={i} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

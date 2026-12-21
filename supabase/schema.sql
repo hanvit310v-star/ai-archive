@@ -13,7 +13,9 @@ create table if not exists public.posts (
   content      text not null default '',
   plain_text   text not null default '',          -- 검색용 글자
   cover_url    text,
-  kind         text not null default 'article' check (kind in ('article', 'video', 'photo')),
+  kind         text not null default 'article' check (kind in ('article', 'video', 'photo', 'link')),
+  series       text,                               -- 시리즈(연재) 이름
+  link_url     text,                               -- 링크 기록의 원문 주소
   tags         text[] not null default '{}',
   status       text not null default 'draft' check (status in ('draft', 'published')),
   author_id    uuid default auth.uid() references auth.users (id) on delete set null,
@@ -24,6 +26,13 @@ create table if not exists public.posts (
 
 create index if not exists posts_status_published_idx on public.posts (status, published_at desc);
 create index if not exists posts_tags_idx on public.posts using gin (tags);
+create index if not exists posts_series_idx on public.posts (series);
+
+-- 예전 버전에서 옮겨 오는 경우: 시리즈·링크 칸과 '링크' 형식 추가
+alter table public.posts add column if not exists series text;
+alter table public.posts add column if not exists link_url text;
+alter table public.posts drop constraint if exists posts_kind_check;
+alter table public.posts add constraint posts_kind_check check (kind in ('article', 'video', 'photo', 'link'));
 
 -- 수정할 때마다 updated_at 자동 갱신
 create or replace function public.touch_updated_at()
