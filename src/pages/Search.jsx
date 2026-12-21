@@ -26,7 +26,7 @@ export default function Search() {
   }, [])
 
   useEffect(() => {
-    setText(q)
+    setText(q) // 주소의 검색어(추천 태그 클릭 등)와 입력칸을 맞추기
     if (!q.trim()) {
       setResults(null)
       return
@@ -40,8 +40,17 @@ export default function Search() {
 
   function submit(e) {
     e.preventDefault()
-    setParams(text.trim() ? { q: text.trim() } : {})
+    setParams(text.trim() ? { q: text.trim() } : {}, { replace: true })
   }
+
+  // 입력을 멈추고 0.3초가 지나면 자동으로 검색 (검색 버튼을 누르지 않아도 됨)
+  useEffect(() => {
+    const t = text.trim()
+    if (t === q) return
+    const timer = setTimeout(() => setParams(t ? { q: t } : {}, { replace: true }), 300)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text])
 
   return (
     <div className="container">
@@ -68,7 +77,7 @@ export default function Search() {
       {!q && tags.length > 0 && (
         <div className="search__suggest">
           {tags.map((t) => (
-            <Link key={t} to={`/search?q=${encodeURIComponent(t)}`} className="pill pill--lg pill--ghost">
+            <Link key={t} to={`/search?q=${encodeURIComponent(t)}`} className="pill">
               #{t}
             </Link>
           ))}

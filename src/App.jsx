@@ -1,7 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router'
 import Header from './components/Header'
-import Footer from './components/Footer'
 import DemoBanner from './components/DemoBanner'
 import { RequireAuth, useAuth } from './lib/auth'
 import Home from './pages/Home'
@@ -81,7 +80,6 @@ export default function App() {
         </div>
         </Suspense>
       </main>
-      {!isWriting && <Footer />}
       <Flash />
     </>
   )

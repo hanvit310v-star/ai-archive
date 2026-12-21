@@ -4,10 +4,10 @@ import { formatDate } from '../lib/text'
 import { coverOf, domainOf, KIND_EN, pad3 } from '../lib/posts'
 import { reveal } from '../lib/motion'
 
-// 형식 표시 알약 (예: 글, 영상)
+// 형식 표시 배지 (예: 글, 영상) — 누를 수 없는 정보라 칩과 다른 모양
 export function KindPill({ kind, as: As = 'span', ...rest }) {
   return (
-    <As className="pill" {...rest}>
+    <As className="badge" {...rest}>
       {KINDS[kind] || '글'}
     </As>
   )

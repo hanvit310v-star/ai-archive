@@ -83,7 +83,10 @@ export default function PostContent({ html }) {
     <>
       <div ref={ref} className="prose" onClick={onClick} dangerouslySetInnerHTML={{ __html: prepared.html }} />
       {zoom && (
-        <div className="lightbox" role="dialog" aria-label="사진 크게 보기 (누르거나 Esc로 닫기)" onClick={() => setZoom('')}>
+        <div className="lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기" onClick={() => setZoom('')}>
+          <button type="button" className="lightbox__close" autoFocus onClick={() => setZoom('')}>
+            닫기 ✕
+          </button>
           <img src={zoom} alt="" />
         </div>
       )}

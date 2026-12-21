@@ -40,7 +40,7 @@ function Masthead({ posts, seriesCount }) {
           </div>
           <div>
             <dt>최근</dt>
-            <dd style={{ fontSize: '0.62em', paddingTop: '0.35em' }}>{latest ? formatDate(latest.published_at).slice(2) : '—'}</dd>
+            <dd>{latest ? formatDate(latest.published_at).slice(6).replace('. ', '.') : '—'}</dd>
           </div>
         </dl>
       </div>
@@ -107,7 +107,12 @@ export default function Home() {
             <p className="label">{tag ? 'Tag' : 'Category'}</p>
             <h1 className="list-head__title">{tag ? `#${tag}` : KINDS[kind]}</h1>
           </div>
-          {posts && <p className="list-head__count">{filtered.length}개의 기록</p>}
+          <div className="chips">
+            {posts && <p className="list-head__count">{filtered.length}개의 기록</p>}
+            <Link to="/" className="pill">
+              필터 해제 <span aria-hidden="true">✕</span>
+            </Link>
+          </div>
         </section>
       )}
 
@@ -123,8 +128,11 @@ export default function Home() {
             </button>
           ))}
           {tags.length > 0 && (
-            <button type="button" className={showTags || tag ? 'pill pill--ghost is-active' : 'pill pill--ghost'} onClick={() => setShowTags((v) => !v)} aria-expanded={showTags}>
-              태그 {showTags ? '−' : '+'}
+            <button type="button" className={tag ? 'pill is-active' : 'pill'} onClick={() => setShowTags((v) => !v)} aria-expanded={showTags || !!tag}>
+              {tag ? `#${tag}` : <>태그 <span className="pill__n">{tags.length}</span></>}
+              <svg className="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </button>
           )}
         </div>
@@ -132,7 +140,7 @@ export default function Home() {
       {(showTags || tag) && (
         <div className="filters__tags" aria-label="태그로 거르기">
           {tags.map((t) => (
-            <button key={t} type="button" className={tag === t ? 'pill is-active' : 'pill pill--ghost'} onClick={() => setFilter('tag', t)}>
+            <button key={t} type="button" className={tag === t ? 'pill is-active' : 'pill'} onClick={() => setFilter('tag', t)}>
               #{t}
             </button>
           ))}
@@ -160,6 +168,8 @@ export default function Home() {
       )}
 
       {lead && <LeadCard post={lead} no={numbers[lead.id]} />}
+
+      {rest.length > 0 && <h2 className="sr-only">{isFront ? '지난 기록' : '기록 목록'}</h2>}
 
       {rest.length > 0 && (
         <div className="grid" style={lead ? { borderTop: 0, marginTop: 0 } : undefined}>

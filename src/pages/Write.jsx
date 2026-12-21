@@ -164,7 +164,7 @@ export default function Write() {
       return
     }
     setSaving(true)
-    setMessage('')
+    setMessage('저장하는 중…')
     const plain = htmlToPlain(content)
     const payload = {
       title: title.trim(),

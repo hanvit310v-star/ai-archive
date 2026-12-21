@@ -144,10 +144,19 @@ export default function Post() {
 
         <div className="article__meta">
           <dl>
-            <div><dt>형식</dt><dd>{KINDS[post.kind]}</dd></div>
             <div><dt>날짜</dt><dd>{date}</dd></div>
             <div><dt>분량</dt><dd>{minutes}분</dd></div>
-            {post.series && <div><dt>시리즈</dt><dd>{post.series}</dd></div>}
+            {post.series && (
+              <div>
+                <dt>시리즈</dt>
+                <dd>
+                  <Link to={`/series/${encodeURIComponent(post.series)}`} className="text-link">
+                    {post.series}
+                    {pos >= 0 ? ` (${pos + 1}/${series.items.length})` : ''}
+                  </Link>
+                </dd>
+              </div>
+            )}
           </dl>
           <KindPill kind={post.kind} />
         </div>
@@ -179,35 +188,18 @@ export default function Post() {
               <span className="avatar" aria-hidden="true">{site.author.trim().charAt(0).toUpperCase()}</span>
               <span className="aside__name">{site.author}</span>
             </div>
-            <dl>
-              <dt>날짜</dt>
-              <dd>{date}</dd>
-              <dt>분량</dt>
-              <dd>{minutes}분</dd>
-              {post.series && (
-                <>
-                  <dt>시리즈</dt>
-                  <dd>
-                    <Link to={`/series/${encodeURIComponent(post.series)}`}>
-                      {post.series}
-                      {pos >= 0 ? ` (${pos + 1}/${series.items.length})` : ''}
-                    </Link>
-                  </dd>
-                </>
-              )}
-              {url && (
-                <>
-                  <dt>출처</dt>
-                  <dd><a href={url} target="_blank" rel="noopener noreferrer">{domainOf(url)} ↗</a></dd>
-                </>
-              )}
-            </dl>
+            {url && (
+              <dl>
+                <dt>출처</dt>
+                <dd><a href={url} target="_blank" rel="noopener noreferrer" className="text-link">{domainOf(url)} ↗</a></dd>
+              </dl>
+            )}
             <div className="aside__tools">
-              <button type="button" className="pill pill--lg" onClick={copyLink}>주소 복사</button>
+              <button type="button" className="pill" onClick={copyLink}>주소 복사</button>
               {session && (
                 <>
-                  <Link to={`/write/${post.id}`} className="pill pill--lg">수정</Link>
-                  <button type="button" className="pill pill--lg pill--danger" onClick={remove}>삭제</button>
+                  <Link to={`/write/${post.id}`} className="pill">수정</Link>
+                  <button type="button" className="pill pill--danger" onClick={remove}>삭제</button>
                 </>
               )}
             </div>
@@ -240,7 +232,7 @@ export default function Post() {
             {post.tags?.length > 0 && (
               <div className="article__tags">
                 {post.tags.map((t) => (
-                  <Link key={t} to={`/?tag=${encodeURIComponent(t)}`} className="pill pill--lg pill--ghost">#{t}</Link>
+                  <Link key={t} to={`/?tag=${encodeURIComponent(t)}`} className="pill">#{t}</Link>
                 ))}
               </div>
             )}
