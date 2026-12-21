@@ -77,7 +77,8 @@ export default function Post() {
   const active = useActiveHeading(ids)
   const nums = useMemo(() => numberMap(all), [all])
   const series = useMemo(() => (post?.series ? groupSeries(all).find((s) => s.name === post.series) : null), [all, post])
-  const more = useMemo(() => (post ? related(post, all, 3) : []), [post, all])
+  // 이어 읽기: 같은 시리즈 글은 위 시리즈 상자에 이미 있으니 빼고 골라요
+  const more = useMemo(() => (post ? related(post, all.filter((p) => !post.series || p.series !== post.series), 3) : []), [post, all])
 
   async function remove() {
     if (!window.confirm('이 글을 삭제할까요? 삭제하면 되돌릴 수 없어요.')) return
