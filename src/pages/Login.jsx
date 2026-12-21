@@ -1,0 +1,67 @@
+import { useState } from 'react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { store, isDemo } from '../lib/store'
+import { useAuth } from '../lib/auth'
+import { usePageTitle } from '../lib/usePageTitle'
+
+export default function Login() {
+  const { session } = useAuth()
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const next = params.get('next') || '/'
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  usePageTitle('로그인')
+
+  if (session) return <Navigate to={next} replace />
+
+  async function submit(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await store.signIn(email, password)
+      navigate(next, { replace: true })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="container auth">
+      <h1 className="auth__title">관리자 로그인</h1>
+      {isDemo ? (
+        <>
+          <p className="auth__desc">
+            지금은 <strong>체험 모드</strong>예요. 아래 버튼을 누르면 바로 글쓰기를 체험할 수 있어요.
+            <br />
+            Supabase를 연결하면 이 자리에 이메일·비밀번호 로그인이 나타나요.
+          </p>
+          <button type="button" className="btn btn--dark btn--block" onClick={submit}>
+            체험 모드로 시작하기
+          </button>
+        </>
+      ) : (
+        <form onSubmit={submit} className="auth__form">
+          <p className="auth__desc">글쓰기는 아카이브 주인만 할 수 있어요.</p>
+          <label>
+            이메일
+            <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <label>
+            비밀번호
+            <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          {error && <p className="notice notice--error">{error}</p>}
+          <button type="submit" className="btn btn--dark btn--block" disabled={busy}>
+            {busy ? '로그인 중…' : '로그인'}
+          </button>
+        </form>
+      )}
+    </div>
+  )
+}
