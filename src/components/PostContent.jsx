@@ -27,16 +27,41 @@ const PURIFY = {
   ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel|blob):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
 }
 
+// 줄(블록)을 이루는 요소들 — 문단·목록·소제목·인용 등
+const BLOCK = /^(P|LI|H[1-6]|BLOCKQUOTE|DD|DT|TD|TH|DIV)$/
+
+// 블록의 맨 끝에 있는 줄바꿈(Shift+Enter)은 브라우저가 화면에 그리지 않아서 글 화면에서 사라져요.
+// (편집기는 따로 보이게 처리해 줘서 거기서만 보였어요)
+// 문단뿐 아니라 소제목·목록·인용, 그리고 굵게·기울임 글자 안에 들어간 줄바꿈까지
+// '블록의 마지막' 줄바꿈이면 하나를 더 붙여, 편집기에서 보이던 빈 줄이 그대로 보이게 해요.
+function keepLineBreaks(doc, root) {
+  root.querySelectorAll('br').forEach((br) => {
+    let node = br
+    // 뒤에 아무것도 없으면 바깥(굵게·링크 등)으로 올라가며, 블록의 끝인지 확인
+    while (!node.nextSibling && node.parentNode && !BLOCK.test(node.parentNode.nodeName)) node = node.parentNode
+    if (!node.nextSibling && node.parentNode && node.parentNode !== root) br.after(doc.createElement('br'))
+  })
+}
+
+// 띄어쓰기를 여러 번 한 곳은 브라우저가 한 칸으로 줄여 버려요.
+// 코드 블록이 아닌 곳에서는 두 번째 칸부터 '줄어들지 않는 공백'으로 바꿔 편집기와 같게 보여요.
+function keepSpaces(root) {
+  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const texts = []
+  while (walker.nextNode()) texts.push(walker.currentNode)
+  texts.forEach((t) => {
+    if (t.parentElement?.closest('pre') || t.data.includes('\n') || !/ {2}/.test(t.data)) return
+    t.data = t.data.replace(/ {2,}/g, (m) => ' ' + '\u00a0'.repeat(m.length - 1))
+  })
+}
+
 // 본문을 정리하고, 소제목에 이동용 이름(id)을 붙여 목차를 만들어요
 export function prepareContent(html) {
   const clean = DOMPurify.sanitize(html || '', PURIFY)
   const doc = new DOMParser().parseFromString(`<div>${clean}</div>`, 'text/html')
   const root = doc.body.firstChild
-  // 문단 맨 끝의 줄바꿈(Shift+Enter)은 브라우저가 무시해서 글 화면에서 사라져요.
-  // 편집기에서 보이던 그대로 보이도록 줄바꿈을 하나 더 붙여요.
-  root.querySelectorAll('p, li').forEach((el) => {
-    if (el.lastChild?.nodeName === 'BR') el.append(doc.createElement('br'))
-  })
+  keepLineBreaks(doc, root)
+  keepSpaces(root)
   const headings = []
   root.querySelectorAll('h2, h3').forEach((h, i) => {
     const text = h.textContent.trim()

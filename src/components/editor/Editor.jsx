@@ -30,6 +30,8 @@ export default function Editor({ content, onChange, onUpload }) {
       Placeholder.configure({ placeholder: '내용을 입력하세요. 사진·영상·유튜브는 위 도구 막대에서 넣을 수 있어요.' }),
     ],
     content,
+    // 저장된 글을 다시 열 때 띄어쓰기 여러 칸이 한 칸으로 줄지 않게
+    parseOptions: { preserveWhitespace: true },
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
     editorProps: {
       // 클립보드에 사진이 있으면 올려서 커서 위치에 넣는다 (글자만 있으면 기본 동작)
