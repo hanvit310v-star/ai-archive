@@ -40,6 +40,10 @@ for each row execute function public.touch_updated_at();
 -- 2) 권한 규칙 (Row Level Security: 누가 어떤 줄을 보고 고칠 수 있는지)
 alter table public.posts enable row level security;
 
+-- 사이트(Data API)가 이 표에 접근할 수 있게 열어 두기 (실제 허용 범위는 아래 규칙이 정해요)
+grant select on public.posts to anon, authenticated;
+grant insert, update, delete on public.posts to authenticated;
+
 drop policy if exists "발행된 글은 누구나 읽기" on public.posts;
 create policy "발행된 글은 누구나 읽기" on public.posts
   for select using (status = 'published');
